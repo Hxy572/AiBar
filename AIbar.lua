@@ -468,7 +468,7 @@ end
 -- 不用等到正常退出（手机上大多是直接杀进程，等不到写盘）。
 -- 放大小地图/世界地图的玩家箭头（1.12 里是 MinimapArrowFrame 这类框体）
 function U.AmplifyArrows(mul)
-  mul = mul or 1.4
+  mul = mul or 1.8
   local n = 0
   local function centerOf(fr)
     if not (fr.GetLeft and fr.GetTop and fr.GetWidth and fr.GetHeight) then return nil end
@@ -4484,6 +4484,10 @@ ticker:SetScript("OnUpdate", function()
     if not (U.off and U.off.mods) and (U.modDirty or now >= (U.modNext or 0)) then
       U.modDirty = nil
       U.modNext = now + 15
+      if not U.arrowDone and U.AmplifyArrows then
+        local an = U.AmplifyArrows()
+        if an and an > 0 then U.arrowDone = true end
+      end
       if DB.modUtil ~= false then hideUtilNative() end
       U.Geo = true
       U.ApplyModules()
