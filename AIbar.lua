@@ -6793,7 +6793,7 @@ widgets[#widgets + 1] = U.modPaint
 y = y - ROW
 
 -- 微调：先选组件，再用方向键一点一点挪
-section("微调", y); y = y - SGAP
+U.tuneSecFont = section("微调", y); y = y - SGAP
 
 U.NUDGE = {
   { "第1条", "AIbarPanel", "anchor" },
@@ -7042,6 +7042,11 @@ local function placeCatch()
           tag:SetBackdropColor(0.03, 0.03, 0.04, 0.42)
         end
 
+        local tf2 = frameOf(i)
+        if tf2 and tf2.GetFrameStrata and tag.SetFrameStrata then
+          pcall(tag.SetFrameStrata, tag, tf2:GetFrameStrata())
+          pcall(tag.SetFrameLevel, tag, tf2:GetFrameLevel())
+        end
         tag:ClearAllPoints()
         tag:SetPoint("CENTER", UIParent, "BOTTOMLEFT", tl + tw / 2, tb + th / 2)
         if vert then
@@ -7268,10 +7273,10 @@ widgets[#widgets + 1] = function()
 end
 
 valTxt = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-valTxt:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 20)
+valTxt:SetPoint("LEFT", U.tuneSecFont or p, "LEFT", 120, 0)
 reg(valTxt)
 tuneExtras[#tuneExtras + 1] = valTxt
-y = y - 30
+y = y - 10
 
 -- 只有职业栏/职业标/聊天/标记用得到，选其它组件时隐藏
 sizeBtns[1] = mkBtn("缩小", 14, y - 8, 80, 30, function() scaleStep(false); refresh() end)
