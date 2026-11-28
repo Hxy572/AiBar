@@ -16,7 +16,7 @@ AIbarDB = AIbarDB or {}
 AIbarDBC = AIbarDBC or {}
 local DB = AIbarDB
 local D = { cols = 6, icon = 72, gap = 8, skin = false,
-            move = false, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
+            move = false, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortKeepSlots = 1, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
             jumpOn = true, targetOn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
             resOn = true, resScale = 1, resWidth = 200, resBg = true, resCombatOnly = false, resAlpha = 1, 
             resOrder = { "power", "combo", "self", "target", "pet", "shard" },
@@ -40,8 +40,8 @@ end
 if type(DB.resTxt) ~= "table" then DB.resTxt = {} end
 if DB.resTxt.shard == nil then DB.resTxt.shard = true end
 
-local KEYS = { "cols", "icon", "gap", "skin", "move", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
-               "rlButton", "cfgBtn", "anchor", "rlAnchor", "cfgAnchor",
+local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortKeepSlots", "sortSkipBags", "sortMode", "sortHsPin", "bagSortAnchor", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
+               "rlButton", "cfgBtn", "sortBtn", "anchor", "rlAnchor", "bagSortAnchor", "cfgAnchor",
                "classBar", "classScale", "classAnchor", "cfgScale",
                "jumpOn", "targetOn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
                "resOn", "resScale", "resWidth", "resBg", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
@@ -1871,14 +1871,31 @@ local function restoreClassBar()
   end
 end
 
+function U.HasClassBar()
+  local cname, ctoken
+  if type(UnitClass) == "function" then
+    local okc, a1, a2 = pcall(UnitClass, "player")
+    if okc then cname, ctoken = a1, a2 end
+  end
+  local cls = ctoken or cname
+  return (cls == "WARRIOR" or cls == "战士" or cls == "ROGUE" or cls == "盗贼" or
+          cls == "DRUID" or cls == "德鲁伊")
+end
+
 function U.ApplyClassBar()
-  if not DB.classBar then
+  -- 原生职业栏一律强制隐藏（不论职业、不论开关）
+  local cb0 = G("ShapeshiftBarFrame")
+  if cb0 and cb0.Hide then pcall(cb0.Hide, cb0) end
+  local bi0
+  for bi0 = 1, 10 do
+    local b0 = G("ShapeshiftButton" .. bi0)
+    if b0 and b0.Hide then pcall(b0.Hide, b0) end
+  end
+  -- 本职业没有职业栏，或模块关着：自己的职业栏也不显示
+  if not U.HasClassBar() or not DB.classBar then
     U.classApplied = nil
-    -- 只把按钮/框架放回原位，不 Show、不 Revive：
-    -- 原生栏本来就有自己的隐藏开关，别让这里把它唤醒
-    restoreClassBar()
-    classPanel:Hide()
-    classHandle:Hide()
+    if classPanel then classPanel:Hide() end
+    if classHandle then classHandle:Hide() end
     return
   end
   classRestored = false
@@ -3384,6 +3401,346 @@ function clampToScreen(f)
   end
 end
 
+-- ---------- 背包整理按钮 ----------
+do
+  local b = CreateFrame("Button", "AIbarBagSortBtn", UIParent)
+  b:SetWidth(56); b:SetHeight(56)
+  if b.SetFrameStrata then b:SetFrameStrata("TOOLTIP") end
+  if b.SetFrameLevel then b:SetFrameLevel(700) end
+  b:SetBackdrop({
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 10,
+    insets = { left = 2, right = 2, top = 2, bottom = 2 },
+  })
+  b:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
+  b:SetBackdropBorderColor(0.55, 0.44, 0.18, 1)
+  local t = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  t:SetPoint("CENTER", b, "CENTER")
+  t:SetText(U.L("整理"))
+  b.lbl = t
+  U.MakeDraggable(b, b, {
+    canDrag = function() return true end,
+    drop = function(pt, relf, rp, x, y) DB.bagSortAnchor = { pt, rp, x, y } end,
+    onClick = function()
+      U.sortPress = (U.now or 0) + 0.15
+      if U.bagSort then
+        U.bagSort = nil
+        U.sortFlash = (U.now or 0) + 0.8
+        bagSay("整理已停止")
+        return
+      end
+      if DB.sortConfirm == false then
+        if U.BagSortStart then pcall(U.BagSortStart) end
+        return
+      end
+      if not U.sortArm or (U.now or 0) > (U.sortUntil or 0) then
+        U.sortArm = true
+        U.sortUntil = (U.now or 0) + 3
+        b.lbl:SetText(U.L("再次确认"))
+        return
+      end
+      U.sortArm = nil
+      b.lbl:SetText(U.L("整理"))
+      if U.BagSortStart then pcall(U.BagSortStart) end
+    end,
+  })
+  b:SetScript("OnEnter", function() this:SetBackdropColor(0.24, 0.22, 0.19, 0.98) end)
+  b:SetScript("OnLeave", function() this:SetBackdropColor(0.16, 0.15, 0.14, 0.95) end)
+  U.bagSortBtn = b
+end
+
+function U.OpenBagSortCfg()
+  -- 打开整理设置时退出微调模式，避免金框/点击层混在一起
+  if U.tuneMode then
+    U.tuneMode = false
+    if U.TuneHide then pcall(U.TuneHide) end
+    if U.tuneRefresh then pcall(U.tuneRefresh) end
+    if U.SyncPanel then pcall(U.SyncPanel) end
+    if U.modPaint then pcall(U.modPaint) end
+  end
+  local f = U.bagSortCfg
+  if not f then
+    f = CreateFrame("Frame", "AIbarBagSortCfg", UIParent)
+    f:SetWidth(380); f:SetHeight(506)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    if f.SetFrameStrata then f:SetFrameStrata("TOOLTIP") end
+    if f.SetFrameLevel then f:SetFrameLevel(600) end
+    f:SetBackdrop({
+      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      tile = true, tileSize = 16, edgeSize = 12,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    f:SetBackdropColor(0.10, 0.09, 0.08, 0.97)
+    f:SetBackdropBorderColor(0.55, 0.44, 0.18, 1)
+    f:EnableMouse(true)
+    local ti = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    ti:SetPoint("TOP", f, "TOP", 0, -14)
+    ti:SetText(U.L("整理设置"))
+    local secs = {}
+    local function section(y, t)
+      local fs = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      fs:SetPoint("TOPLEFT", f, "TOPLEFT", 20, y)
+      fs:SetText(U.L(t))
+      secs[#secs + 1] = fs
+    end
+
+    section(-56, "参与整理的背包")
+    local bags = {}
+    local i
+    for i = 1, 5 do
+      local b = CreateFrame("Button", nil, f)
+      b:SetWidth(58); b:SetHeight(62)
+      b:SetPoint("TOPLEFT", f, "TOPLEFT", 18 + (i - 1) * 69, -86)
+      b:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                      tile = true, tileSize = 16, edgeSize = 8,
+                      insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+      b:SetBackdropColor(0.14, 0.13, 0.11, 0.95)
+      b:SetBackdropBorderColor(0.45, 0.38, 0.24, 1)
+      local n = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      n:SetPoint("TOP", b, "TOP", 0, -8)
+      n:SetText("背包" .. i)
+      b.title = n
+      local st = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      st:SetPoint("BOTTOM", b, "BOTTOM", 0, 10)
+      b.state = st
+      b.__bag = i - 1        -- 背包1 = 原生(0)
+      b:SetScript("OnClick", function()
+        DB.sortSkipBags = DB.sortSkipBags or {}
+        local k = b.__bag
+        DB.sortSkipBags[k] = (not DB.sortSkipBags[k]) or nil
+        if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
+        if U.Save then U.Save(true) end
+      end)
+      bags[i] = b
+    end
+
+    section(-172, "排序方式")
+    local modeRows = {}
+    local MODES = { {"type", "类型 → 品质 → 名称"}, {"quality", "品质优先 → 类型"}, {"merge", "只合并堆叠"} }
+    for i = 1, 3 do
+      local row = CreateFrame("Button", nil, f)
+      row:SetWidth(340); row:SetHeight(34)
+      row:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -208 - (i - 1) * 40)
+      row:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                        tile = true, tileSize = 16, edgeSize = 8,
+                        insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+      local t = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      t:SetPoint("LEFT", row, "LEFT", 12, 0)
+      t:SetText(U.L(MODES[i][2]))
+      row.txt = t
+      row.__mode = MODES[i][1]
+      row:SetScript("OnClick", function()
+        DB.sortMode = row.__mode
+        if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
+        if U.Save then U.Save(true) end
+      end)
+      modeRows[i] = row
+    end
+
+    section(-336, "其它")
+    local keepLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    keepLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -372)
+    keepLbl:SetText(U.L("保留前几格不整理"))
+    local keepVal = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    keepVal:SetPoint("TOPLEFT", f, "TOPLEFT", 260, -372)
+    keepVal:SetText("1")
+    local function keepBtn(label, dx, fn)
+      local b = CreateFrame("Button", nil, f)
+      b:SetWidth(28); b:SetHeight(26)
+      b:SetPoint("TOPLEFT", f, "TOPLEFT", dx, -366)
+      b:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                      tile = true, tileSize = 16, edgeSize = 8,
+                      insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+      b:SetBackdropColor(0.14, 0.13, 0.11, 0.95)
+      b:SetBackdropBorderColor(0.45, 0.38, 0.24, 1)
+      local t = b:CreateFontString(nil, "OVERLAY", "GameFontSmall")
+      t:SetPoint("CENTER", b, "CENTER")
+      t:SetText(label)
+      b:SetScript("OnClick", fn)
+      return b
+    end
+    keepBtn("-", 216, function()
+      DB.sortKeepSlots = math.max(0, (tonumber(DB.sortKeepSlots) or 1) - 1)
+      if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
+      if U.Save then U.Save(true) end
+    end)
+    keepBtn("+", 294, function()
+      DB.sortKeepSlots = math.min(8, (tonumber(DB.sortKeepSlots) or 1) + 1)
+      if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
+      if U.Save then U.Save(true) end
+    end)
+
+    local hsLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    hsLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -410)
+    hsLbl:SetText(U.L("炉石固定第 1 格"))
+    local hsBtn = CreateFrame("Button", nil, f)
+    hsBtn:SetWidth(64); hsBtn:SetHeight(28)
+    hsBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 250, -404)
+    hsBtn:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                        tile = true, tileSize = 16, edgeSize = 8,
+                        insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+    local hst = hsBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    hst:SetPoint("CENTER", hsBtn, "CENTER")
+    hsBtn.txt = hst
+    hsBtn:SetScript("OnClick", function()
+      DB.sortHsPin = not (DB.sortHsPin ~= false)
+      if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
+      if U.Save then U.Save(true) end
+    end)
+
+    local cfLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    cfLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -448)
+    cfLbl:SetText(U.L("整理确认"))
+    local cfBtn = CreateFrame("Button", nil, f)
+    cfBtn:SetWidth(64); cfBtn:SetHeight(28)
+    cfBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 250, -442)
+    cfBtn:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                        tile = true, tileSize = 16, edgeSize = 8,
+                        insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+    local cft = cfBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    cft:SetPoint("CENTER", cfBtn, "CENTER")
+    cfBtn.txt = cft
+    cfBtn:SetScript("OnClick", function()
+      DB.sortConfirm = not (DB.sortConfirm ~= false)
+      if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
+      if U.Save then U.Save(true) end
+    end)
+
+    local close = CreateFrame("Button", nil, f)
+    close:SetWidth(120); close:SetHeight(26)
+    close:SetPoint("BOTTOM", f, "BOTTOM", 0, 12)
+    close:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                        tile = true, tileSize = 16, edgeSize = 8,
+                        insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+    close:SetBackdropColor(0.2, 0.18, 0.14, 0.95)
+    close:SetBackdropBorderColor(0.45, 0.38, 0.24, 1)
+    local ct = close:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    ct:SetPoint("CENTER", close, "CENTER")
+    ct:SetText(U.L("关闭"))
+    close:SetScript("OnClick", function() f:Hide() end)
+
+    U.MakeDraggable(f, f, {
+      canDrag = function() return true end,
+      drop = function(pt, relf, rp, x, y) DB.bagSortCfgPos = { pt, rp, x, y } end,
+    })
+    if DB.bagSortCfgPos then
+      local pp = DB.bagSortCfgPos
+      f:ClearAllPoints()
+      f:SetPoint(pp[1], UIParent, pp[2], pp[3], pp[4])
+    end
+    U.bagSortCfg = f
+    U.bagSortCfgParts = { bags = bags, modes = modeRows, keep = keepVal, hs = hsBtn, confirm = cfBtn, title = ti, secs = secs }
+    f:Hide()
+  end
+  local p = U.bagSortCfgParts
+  local i
+  for i = 1, 5 do
+    local b = p.bags[i]
+    local off = DB.sortSkipBags and DB.sortSkipBags[b.__bag]
+    b.state:SetText(U.L(off and "关" or "开"))
+    b.state:SetTextColor(off and 0.85 or 0.55, off and 0.45 or 0.95, off and 0.45 or 0.60)
+    b:SetBackdropBorderColor(off and 0.5 or 0.85, off and 0.4 or 0.75, off and 0.3 or 0.3, 1)
+  end
+  for i = 1, 3 do
+    local row = p.modes[i]
+    local sel = (DB.sortMode or "type") == row.__mode
+    row:SetBackdropColor(sel and 0.30 or 0.14, sel and 0.25 or 0.13, sel and 0.10 or 0.11, 0.95)
+    row:SetBackdropBorderColor(sel and 0.85 or 0.45, sel and 0.7 or 0.38, sel and 0.3 or 0.24, 1)
+  end
+  p.keep:SetText(tostring(tonumber(DB.sortKeepSlots) or 1))
+  local hsOn = DB.sortHsPin ~= false
+  p.hs.txt:SetText(U.L(hsOn and "开" or "关"))
+  p.hs:SetBackdropColor(hsOn and 0.12 or 0.14, hsOn and 0.24 or 0.13, hsOn and 0.13 or 0.11, 0.95)
+  p.hs:SetBackdropBorderColor(hsOn and 0.35 or 0.5, hsOn and 0.75 or 0.38, hsOn and 0.4 or 0.24, 1)
+  local cfOn = DB.sortConfirm ~= false
+  if p.confirm then
+    p.confirm.txt:SetText(U.L(cfOn and "开" or "关"))
+    p.confirm:SetBackdropColor(cfOn and 0.12 or 0.14, cfOn and 0.24 or 0.13, cfOn and 0.13 or 0.11, 0.95)
+    p.confirm:SetBackdropBorderColor(cfOn and 0.35 or 0.5, cfOn and 0.75 or 0.38, cfOn and 0.4 or 0.24, 1)
+  end
+  f:Show()
+end
+
+
+U.BagSortCfgRefresh = function()
+  if U.bagSortCfg and U.bagSortCfg:IsShown() then U.OpenBagSortCfg() end
+end
+
+function U.DefaultRLTop()
+  local gap2 = 6
+  local function H(fr, d)
+    if not fr or not fr.GetHeight then return d end
+    local v = fr:GetHeight()
+    if type(v) ~= "number" or v <= 0 then return d end
+    local sc = fr.GetScale and fr:GetScale()
+    if type(sc) == "number" and sc > 0 then v = v * sc end
+    return v
+  end
+  local chatH = H(U.chatBar, 34)
+  local resH = H(G("AIbarRes"), 60)
+  local selfH = H(U.castSelf, 18)
+  local tgtH = H(U.castTarget, 18)
+  local targetH = H(G("AIbarUtiltarget"), 64)
+  local jumpH = H(G("AIbarUtiljump"), 64)
+  local classH = H(G("AIbarClass"), 54)
+  local rlH = H(G("AIbarRL"), 52)
+  local sum = chatH + resH + selfH + tgtH + targetH + jumpH + classH + rlH
+  local _, vh = U.VisibleRect()
+  if not vh or vh <= 0 then vh = 768 end
+  local base = 80
+  local gh = (U.TouchMode and 24 or 20) + 2
+  if base + sum + gh * 7 > vh - 24 then
+    gh = math.max(8, (vh - 24 - base - sum) / 7)
+  end
+  local y = base + chatH + gh + resH + gh + selfH + gh + tgtH + gh
+  y = y + targetH + gh + jumpH + gh + classH + gh
+  return y, rlH
+end
+
+function U.BagOpen()
+  local names = { "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame2",
+                  "ContainerFrame3", "ContainerFrame4", "ContainerFrame5" }
+  local i
+  for i = 1, #names do
+    local f = G(names[i])
+    if f and f.IsShown and f:IsShown() then return true end
+  end
+  return false
+end
+
+function U.ApplyBagSortBtn()
+  local b = G("AIbarBagSortBtn")
+  if not b then return end
+  if DB.sortBtn == false then b:Hide(); return end
+  b:ClearAllPoints()
+  local a = DB.bagSortAnchor
+  if DB.bagSortFollow and not U.BagOpen() then
+    b:Hide()
+    return
+  end
+  if a then
+    b:SetPoint(a[1], UIParent, a[2], a[3], a[4])
+  else
+    local dy, rlH = U.DefaultRLTop()
+    if dy then
+      b:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, dy + (rlH or 52) + 8)
+    else
+      b:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -140, -180)
+    end
+  end
+  if U.sortArm and (U.now or 0) > (U.sortUntil or 0) then U.sortArm = nil end
+  b.lbl:SetText(U.L(U.sortArm and "再次确认" or "整理"))
+  b:Show()
+end
+
 function U.SetMovable(on)
   DB.move = on and true or false
   U.Geo = true
@@ -3606,7 +3963,7 @@ do
     "anchor", "bar2Anchor", "bar3Anchor", "bar4Anchor", "resAnchor",
     "castSelfAnchor", "castTargetAnchor", "jumpAnchor", "targetAnchor",
     "classAnchor", "rlAnchor", "markAnchor", "chatAnchor", "lootAnchor",
-    "cfgAnchor", "markOffX", "markOffY", "chatX", "chatY", "tcX", "tcY",
+    "cfgAnchor", "bagSortAnchor", "markOffX", "markOffY", "chatX", "chatY", "tcX", "tcY",
   }
   function U.ResetAnchors(target)
     local saved = {}
@@ -3839,10 +4196,49 @@ ticker:SetScript("OnUpdate", function()
   local dt = arg1 or 0
   if dt > 1 then dt = dt / 1000 end
   U.now = (U.now or 0) + dt
+  -- 原生职业栏一露头就压掉，避免加载后先闪 3 秒
+  do
+    local sb = G("ShapeshiftBarFrame")
+    if sb and sb.IsShown and sb:IsShown() then pcall(sb.Hide, sb) end
+  end
   if U.rlArm and (U.now or 0) > (U.rlUntil or 0) then
     U.rlArm = nil
     if U.rlTxt then U.rlTxt:SetText("|cffffdddd" .. U.L("重载") .. "|r") end
   end
+  if DB.bagSortFollow and U.ApplyBagSortBtn then
+    U.followT = (U.followT or 0) + dt
+    if U.followT > 0.15 then
+      U.followT = 0
+      pcall(U.ApplyBagSortBtn)
+    end
+  end
+  if U.sortArm and (U.now or 0) > (U.sortUntil or 0) then U.sortArm = nil end
+  do
+    local bb = G("AIbarBagSortBtn")
+    if bb and bb.lbl then
+      if U.bagSort then
+        -- 整理中：文字 + 呼吸金框
+        bb.lbl:SetText(U.L("整理中"))
+        local a = 0.55 + 0.35 * math.abs(math.sin((U.now or 0) * 3))
+        bb:SetBackdropBorderColor(1, 0.82, 0.25, a)
+        bb:SetBackdropColor(0.22, 0.19, 0.10, 0.95)
+      elseif (U.now or 0) < (U.sortFlash or 0) then
+        -- 刚完成：绿框闪一下
+        bb.lbl:SetText(U.L("整理"))
+        bb:SetBackdropBorderColor(0.3, 0.95, 0.4, 1)
+        bb:SetBackdropColor(0.14, 0.26, 0.14, 0.95)
+      elseif (U.now or 0) < (U.sortPress or 0) then
+        -- 按下瞬间：压暗
+        bb:SetBackdropColor(0.10, 0.09, 0.08, 0.98)
+        bb:SetBackdropBorderColor(0.85, 0.7, 0.3, 1)
+      else
+        bb.lbl:SetText(U.L(U.sortArm and "再次确认" or "整理"))
+        bb:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
+        bb:SetBackdropBorderColor(0.55, 0.44, 0.18, 1)
+      end
+    end
+  end
+  if U.bagSort and U.BagSortStep then U.BagSortStep() end
   if U.saveDue and U.now >= U.saveDue then
     U.saveDue = nil
     U.Save(true)
@@ -4052,6 +4448,214 @@ end)
 end
 
 -- ---------- 命令 ----------
+-- ---------- 背包整理 ----------
+local function bagSay(t)
+  if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+    DEFAULT_CHAT_FRAME:AddMessage("|cffd8c081" .. U.L(t) .. "|r")
+  end
+end
+
+function U.BagSortLinks(bag, slot)
+  local link = GetContainerItemLink and GetContainerItemLink(bag, slot)
+  return link
+end
+
+function U.BagSortBags()
+  local list = { 0 }
+  DB.sortSkipBags = DB.sortSkipBags or {}
+  if DB.sortSkipBags[0] then list = {} end
+  local i
+  for i = 1, 4 do
+    -- 关掉整理的背包直接跳过：连格子数都不查
+    if not DB.sortSkipBags[i] then
+      local n = GetContainerNumSlots and GetContainerNumSlots(i) or 0
+      -- 这个客户端背包是“全部”合并窗口，单个容器框体可能没显示，不能按 IsShown 过滤
+      if n and n > 0 then list[#list + 1] = i end
+    end
+  end
+  return list
+end
+
+function U.BagSortStart()
+  if type(PickupContainerItem) ~= "function" then bagSay("客户端不支持整理背包"); return end
+  if UnitAffectingCombat and UnitAffectingCombat("player") then bagSay("战斗中不能整理背包"); return end
+  if U.bagSort then return end
+  local bags = U.BagSortBags()
+  local dest, items = {}, {}
+  local bi
+  for bi = 1, #bags do
+    local bag = bags[bi]
+    local n = GetContainerNumSlots(bag) or 0
+    local sl
+    for sl = 1, n do
+      dest[#dest + 1] = { bag = bag, slot = sl }
+      local link = U.BagSortLinks(bag, sl)
+      if link and link ~= "" then
+        local pos0 = #dest
+        local name, _, quality, _, _, class, sub
+        local ok
+        if type(GetItemInfo) == "function" then ok, name, _, quality, _, _, class = pcall(GetItemInfo, link) end
+        items[#items + 1] = {
+          pos = pos0,
+          link = link,
+          name = name or link,
+          quality = quality or 0,
+          class = (class or "") .. "|" .. (sub or ""),
+        }
+      end
+    end
+  end
+  local mode = DB.sortMode or "type"
+  table.sort(items, function(a, b)
+    if mode == "merge" then
+      if a.link ~= b.link then return a.link < b.link end
+      return (a.name or "") < (b.name or "")
+    end
+    if mode == "quality" then
+      if a.quality ~= b.quality then return a.quality > b.quality end
+      if a.class ~= b.class then return a.class < b.class end
+      if a.name ~= b.name then return a.name < b.name end
+      return a.link < b.link
+    end
+    if a.class ~= b.class then return a.class < b.class end
+    if a.quality ~= b.quality then return a.quality > b.quality end
+    if a.name ~= b.name then return a.name < b.name end
+    return a.link < b.link
+  end)
+  -- 前 N 格不整理（默认第 1 格留给炉石）
+  local keep = tonumber(DB.sortKeepSlots) or 1
+  if keep < 0 then keep = 0 end
+  local hsLink
+  local i
+  local hsPin = DB.sortHsPin ~= false
+  for i = 1, #items do
+    local lk = items[i].link
+    local name = items[i].name or ""
+    if hsPin and (string.find(lk, "6948", 1, true) or string.find(name, "炉石", 1, true) or
+       string.find(string.lower(name), "hearthstone", 1, true)) then
+      hsLink = lk
+      break
+    end
+  end
+  -- 参与排序的物品（排除炉石和保留格里的）
+  local order = {}
+  for i = 1, #items do
+    if items[i].link ~= hsLink and (items[i].pos or 0) > keep then
+      order[#order + 1] = items[i].link
+    end
+  end
+  local plan = {}
+  local si = 1
+  for i = 1, #dest do
+    if i == 1 and hsLink then
+      plan[i] = hsLink
+    elseif i <= keep then
+      plan[i] = U.BagSortLinks(dest[i].bag, dest[i].slot)
+    else
+      plan[i] = order[si]
+      si = si + 1
+    end
+  end
+  local pending = {}
+  for i = 1, #dest do
+    local cur = U.BagSortLinks(dest[i].bag, dest[i].slot)
+    if cur ~= plan[i] then
+      local k0 = plan[i] or false
+      pending[k0] = pending[k0] or {}
+      pending[k0][#pending[k0] + 1] = i
+    end
+  end
+  local bad0 = 0
+  for i = 1, #dest do
+    if U.BagSortLinks(dest[i].bag, dest[i].slot) ~= plan[i] then bad0 = bad0 + 1 end
+  end
+  U.sortDbg = string.format("items=%d dest=%d order=%d keep=%d bad=%d",
+                            #items, #dest, #order, keep, bad0)
+  U.sortMoves = 0
+  U.sortSkips = 0
+  U.bagSort = { dest = dest, plan = plan, pending = pending, i = 1, next = (U.now or 0) + 0.1 }
+  bagSay("正在整理背包")
+end
+
+function U.BagSortStep()
+  local q = U.bagSort
+  if not q then return end
+  if UnitAffectingCombat and UnitAffectingCombat("player") then
+    U.bagSort = nil
+    bagSay("战斗中不能整理背包")
+    return
+  end
+  if CursorHasItem and CursorHasItem() then
+    if not q.waitSrc then
+      U.bagSort = nil
+      bagSay("整理已停止：检测到手动操作")
+      return
+    end
+    local wt = U.now or 0
+    if not q.stuckT then
+      q.stuckT = wt
+      -- 第一次卡住：把残留物品放回来源格
+      if q.waitSrc then pcall(PickupContainerItem, q.waitSrc.bag, q.waitSrc.slot) end
+    elseif (wt - q.stuckT) > 3 then
+      U.bagSort = nil
+      bagSay("整理中断：光标物品放不下")
+    end
+    return
+  end
+  q.stuckT = nil
+  q.waitSrc = nil
+
+  if (U.now or 0) < (q.next or 0) then return end
+  local i = q.i
+  if not q.dest or not q.plan then U.bagSort = nil; return end
+  local n0 = #q.dest
+  -- 一次跳过所有已经放对的格子，不再每格等 0.01 秒
+  while i <= n0 do
+    local sl0 = q.dest[i]
+    if U.BagSortLinks(sl0.bag, sl0.slot) ~= q.plan[i] then break end
+    i = i + 1
+  end
+  q.i = i
+  if i > n0 then
+    if (q.passMoves or 0) > 0 and (q.passes or 0) < 8 then
+      q.passes = (q.passes or 0) + 1
+      q.passMoves = 0
+      q.i = 1
+      q.next = (U.now or 0) + 0.03
+      return
+    end
+    U.bagSort = nil
+    U.sortFlash = (U.now or 0) + 0.8
+    bagSay("背包已整理")
+    if U.Save then U.Save() end
+    return
+  end
+  local sl = q.dest[i]
+  local want = q.plan[i]
+  local dlink = U.BagSortLinks(sl.bag, sl.slot)
+  if dlink == want then q.i = i + 1; q.next = (U.now or 0) + 0.01; return end
+  local j
+  for j = 1, #q.dest do
+    local src = q.dest[j]
+    if U.BagSortLinks(src.bag, src.slot) == want then
+      U.sortMoves = (U.sortMoves or 0) + 1
+      q.passMoves = (q.passMoves or 0) + 1
+      PickupContainerItem(src.bag, src.slot)
+      PickupContainerItem(sl.bag, sl.slot)
+      if CursorHasItem and CursorHasItem() then
+        PickupContainerItem(src.bag, src.slot)
+      end
+      q.next = (U.now or 0) + 0.06
+      q.waitSrc = src
+      q.waitT = U.now or 0
+      q.i = i + 1
+      return
+    end
+  end
+  U.sortSkips = (U.sortSkips or 0) + 1
+  q.i = i + 1
+end
+
 SLASH_EVALBARCMD1 = "/abc"
 
 local function say(t)
@@ -4422,6 +5026,36 @@ end)()
 SlashCmdList["EVALBARCMD"] = function(msg)
   msg = string.lower(msg or "")
   if msg == "skin" then DB.skin = not DB.skin
+  elseif msg == "sort" then U.BagSortStart(); return
+  elseif msg == "sortdbg" then
+    say("整理统计：" .. tostring(U.sortDbg) .. " moves=" .. tostring(U.sortMoves) ..
+        " skips=" .. tostring(U.sortSkips) .. " running=" .. tostring(U.bagSort ~= nil))
+    return
+  elseif msg == "bag" or msg:sub(1, 4) == "bag " then
+    DB.sortSkipBags = DB.sortSkipBags or {}
+    local n = tonumber(msg:sub(5))
+    if n then
+      if n < 0 or n > 4 then say(L("背包编号 0~4")); return end
+      DB.sortSkipBags[n] = (not DB.sortSkipBags[n]) or nil
+      say(L("背包") .. n .. (DB.sortSkipBags[n] and L("：不整理") or L("：参与整理")))
+      U.Save(true)
+    else
+      local st = {}
+      local i
+      for i = 0, 4 do st[#st + 1] = i .. (DB.sortSkipBags[i] and "×" or "√") end
+      say(L("整理背包 0~4：") .. table.concat(st, " "))
+    end
+    return
+  elseif msg:sub(1, 5) == "keep " then
+    local n = tonumber(msg:sub(6))
+    if n and n >= 0 and n <= 8 then
+      DB.sortKeepSlots = math.floor(n)
+      say(L("整理保留格数：") .. DB.sortKeepSlots)
+      U.Save(true)
+    else
+      say(L("用法：/abc keep 0~8"))
+    end
+    return
   elseif msg == "move" then U.SetMovable(not DB.move)
   elseif msg == "macro" then
     local gen, char = 0, 0
@@ -4606,8 +5240,10 @@ loader:SetScript("OnEvent", function()
   DB.move = false          -- 每次登录/重载都从“已锁定”开始
   U.SetMovable(false)
   U.ApplyCfgBtn()
+  if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
 
   U.FixOffscreen()
+  if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
   -- 登录不再往聊天框打任何提示（用户要求干净）
 
   -- 启动时若动作条在屏幕外，拉回屏幕内
@@ -5995,6 +6631,11 @@ function U.modPaint()
   local i
   for i = 1, #U.modBtns do
     local e = U.modBtns[i]
+    if e.b.__disabled then
+      e.b:SetBackdropColor(0.12, 0.12, 0.12, 0.95)
+      e.b:SetBackdropBorderColor(0.30, 0.30, 0.30, 1)
+      if e.b.lbl and e.b.lbl.SetTextColor then e.b.lbl:SetTextColor(0.5, 0.5, 0.5) end
+    else
     local pick = U.MOD2TUNE[e.key]
     local seli = DB.tuneSel or 1
     local hit = pick and ((e.key == "modBar" and seli <= 4) or (e.key == "modCast" and (seli == 10 or seli == 11)) or seli == pick)
@@ -6005,17 +6646,20 @@ function U.modPaint()
       setToggle(e.b, e.label, DB[e.key] ~= false)
       e.b:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
     end
+    end
   end
 end
 
 U.MOD2TUNE = {
   modBar = 1, modRes = 6, modCast = 10,
-  classBar = 5, targetClass = 13, chatBar = 14, markOn = 15,
-  rlButton = 9, jumpOn = 7, targetOn = 8, cfgBtn = 12,
+  classBar = 5, targetClass = 14, chatBar = 15, markOn = 16,
+  rlButton = 9, jumpOn = 7, targetOn = 8, cfgBtn = 12, sortBtn = 13,
 }
 
 local function modBtn(label, key, x, w)
-  local b = mkBtn(label, x, y - 8, w, 30, function()
+  local b
+  b = mkBtn(label, x, y - 8, w, 30, function()
+    if b.__disabled then return end
     if U.tuneMode and curTab == 4 and U.tuneSelect and U.MOD2TUNE[key] then
       if key == "modBar" then
         -- 重复点「动作条」在 1–4 条之间轮换
@@ -6037,6 +6681,7 @@ local function modBtn(label, key, x, w)
     -- 老字段跟着同步，避免两个开关说法不一
     if key == "modCast" then DB.castOn = DB.modCast end
     if key == "modRes" then DB.resOn = DB.modRes end
+    if key == "sortBtn" and U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
     if key == "classBar" then
       U.classApplied = nil
       if U.ApplyClassBar then pcall(U.ApplyClassBar) end
@@ -6048,6 +6693,11 @@ local function modBtn(label, key, x, w)
     U.ApplyModules()
     touch()
   end)
+  if key == "classBar" and U.HasClassBar and not U.HasClassBar() then
+    b.__disabled = true
+    b.lbl:SetTextColor(0.5, 0.5, 0.5)
+    b:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
+  end
   U.modBtns[#U.modBtns + 1] = { b = b, label = label, key = key }
   return b
 end
@@ -6071,6 +6721,7 @@ y = y - ROW
 modCell("重载", "rlButton", 1)
 modCell("跳跃", "jumpOn", 2)
 modCell("目标", "targetOn", 3)
+modCell("整理", "sortBtn", 4)
 widgets[#widgets + 1] = U.modPaint
 y = y - ROW
 
@@ -6090,6 +6741,7 @@ U.NUDGE = {
   { "自己条", "AIbarCastSelf", "castSelfAnchor" },
   { "目标条", "AIbarCastTarget", "castTargetAnchor" },
   { "配置", "AiBarCfgBtn", "cfgAnchor" },
+  { "整理", "AIbarBagSortBtn", "bagSortAnchor" },
 }
 
 
@@ -6148,6 +6800,7 @@ end
 U.tuneMode = false
 
 local sizeBtns = {}
+local bFollow, bSortCfg
 local tuneExtras = {}
 local tags = {}
 local ctr, valTxt, modeBtn, banner, bannerB, bannerC, bannerBar
@@ -6205,10 +6858,10 @@ local function ensureCatch()
     if c.SetFrameStrata then c:SetFrameStrata("HIGH") end
     c:SetBackdrop({
       edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 16, edgeSize = 8,
+      tile = true, tileSize = 16, edgeSize = 10,
       insets = { left = 2, right = 2, top = 2, bottom = 2 },
     })
-    c:SetBackdropBorderColor(1, 0.86, 0.20, 0.45)
+    c:SetBackdropBorderColor(1, 0.86, 0.25, 0.9)
     if c.SetFrameLevel then c:SetFrameLevel(200 + i) end
     c:SetScript("OnClick", function()
       applySel(idx)
@@ -6346,12 +6999,13 @@ function refresh()
   if ctr then ctr:SetText("|cffffe08a" .. L(nameOf(i)) .. "|r") end
   local micro = isMicro(i)
   local isClass = (i == CLASS)
+  local isSort = (i == #U.NUDGE)
   local k
   local onPage = U.tuneMode and p:IsShown() and curTab == 4
   for k = 1, #sizeBtns do
     -- 职业栏只要 缩小/放大；职业标那三个多一个「显示」
     local canSize = micro or isClass or i == JUMP or i == TARGET
-    local show = onPage and canSize and (k <= 2 or micro)
+    local show = onPage and canSize and not isSort and (k <= 2 or micro)
     if show then sizeBtns[k]:Show() else sizeBtns[k]:Hide() end
   end
   local active = U.tuneMode and p:IsShown() and curTab == 4
@@ -6359,9 +7013,19 @@ function refresh()
   local k2
   for k2 = 1, #tuneExtras do
     local o = tuneExtras[k2]
-    -- 缩放键有自己的显示规则（要看选中的对象），这里不统一开关
-    if o and o ~= sizeBtns[1] and o ~= sizeBtns[2] and o ~= sizeBtns[3] then
+    if o == bFollow or o == bSortCfg then
+      if active and isSort then o:Show() else o:Hide() end
+    elseif o and o ~= sizeBtns[1] and o ~= sizeBtns[2] and o ~= sizeBtns[3] then
       if active then o:Show() else o:Hide() end
+    end
+  end
+  if active and isSort then
+    if DB.bagSortFollow then
+      bFollow:SetBackdropColor(0.30, 0.25, 0.10, 0.95)
+      bFollow:SetBackdropBorderColor(0.85, 0.7, 0.3, 1)
+    else
+      bFollow:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
+      bFollow:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
     end
   end
   if U.page4H and curTab == 4 and p.SetHeight then
@@ -6444,7 +7108,7 @@ bModReset = mkBtn("重置位置", 230, y - 8, 104, 30, function()
   bModReset.lbl:SetText(U.L("重置位置"))
   U.ResetAnchors({
     jumpAnchor = true, targetAnchor = true, classAnchor = true, rlAnchor = true,
-    markAnchor = true, chatAnchor = true, cfgAnchor = true,
+    markAnchor = true, chatAnchor = true, cfgAnchor = true, bagSortAnchor = true,
     markOffX = true, markOffY = true, chatX = true, chatY = true, tcX = true, tcY = true,
   })
   syn()
@@ -6546,6 +7210,18 @@ y = y - 30
 sizeBtns[1] = mkBtn("缩小", 14, y - 8, 80, 30, function() scaleStep(false); refresh() end)
 sizeBtns[2] = mkBtn("放大", 98, y - 8, 80, 30, function() scaleStep(true); refresh() end)
 sizeBtns[3] = mkBtn("显示", 182, y - 8, 80, 30, function() microShow(); refresh() end)
+bFollow = mkBtn("跟随背包", 14, y - 8, 80, 30, function()
+  DB.bagSortFollow = not DB.bagSortFollow
+  if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
+  refresh()
+end)
+bSortCfg = mkBtn("整理设置", 98, y - 8, 80, 30, function()
+  local cf = U.bagSortCfg
+  if cf and cf:IsShown() then cf:Hide(); return end
+  if U.OpenBagSortCfg then pcall(U.OpenBagSortCfg) end
+end)
+tuneExtras[#tuneExtras + 1] = bFollow
+tuneExtras[#tuneExtras + 1] = bSortCfg
 tuneExtras[#tuneExtras + 1] = sizeBtns[1]
 tuneExtras[#tuneExtras + 1] = sizeBtns[2]
 tuneExtras[#tuneExtras + 1] = sizeBtns[3]
@@ -6702,6 +7378,7 @@ bReset = mkBtn("重置位置", 0, 0, 104, 30, function()
   syn()
 end, true)
 U.bReset = bReset
+U.SyncPanel = syn
 
 -- 切页时把各页“再次确认”状态复位
 function U.ClearResetArms()
