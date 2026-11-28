@@ -47,7 +47,7 @@ local KEYS = { "cols", "icon", "gap", "skin", "move", "bar2", "bar3", "bar4", "c
                "resOn", "resScale", "resWidth", "resBg", "resLocked", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
                "resPower", "resSwing", "resCombo", "resSelf", "resTarget",
                "resPet", "resShard", "nudgeSel", "finCache", "pcMode", "slotItem", "slotName", "itemNames", "lootAnchor",
-               "markAnchor", "markOffX", "markOffY", "markScale", "markOn", "barVer", "finVer", "seq", "sinkVer", "btnVer", "tcPosVer", "chatScale", "chars" }
+               "markAnchor", "markOffX", "markOffY", "markScale", "markOn", "barVer", "finVer", "seq", "sinkVer", "btnVer", "tcPosVer", "chatScale", "chars", "panelAdv" }
 
 -- 平台识别：安卓触屏客户端提供 EVAL_RMB_BTN（长按/右键换算）；电脑端没有。
 -- DB.pcMode = "pc" / "touch" 可手动覆盖，nil 表示自动。
@@ -5101,9 +5101,19 @@ local function mkBtn(text, x, y, w, h, fn, noReg)
     if b.isSel then return end
     this:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
   end)
-  if not noReg then reg(b) end
+  if not noReg then
+    reg(b)
+    if U.ADV_LABELS[key] then U.advList[#U.advList + 1] = b end
+  end
   return b
 end
+
+U.advList = {}
+U.ADV_LABELS = {
+  ["重置位置"] = true, ["预览"] = true, ["预览目标"] = true,
+  ["锁定"] = true, ["反转"] = true, ["目标反转"] = true,
+  ["坐标"] = true, ["微调"] = true,
+}
 
 local widgets = {}
 -- 开关按钮统一排版：名字靠左、开关字样靠右，纵向对齐
@@ -5792,6 +5802,40 @@ for ti = 1, 6 do
   tabBtns[ti] = b
 end
 
+-- 顶部「高级」开关：默认隐藏不常用按钮
+U.bAdv = CreateFrame("Button", nil, p)
+U.bAdv:SetWidth(56); U.bAdv:SetHeight(22)
+U.bAdv:SetPoint("TOPRIGHT", p, "TOPRIGHT", -12, -10)
+U.bAdv:SetBackdrop({
+  bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+  edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+  tile = true, tileSize = 16, edgeSize = 10,
+  insets = { left = 2, right = 2, top = 2, bottom = 2 },
+})
+U.bAdv.lbl = U.bAdv:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+U.bAdv.lbl:SetPoint("CENTER", bAdv, "CENTER")
+U.bAdv:SetScript("OnClick", function()
+  DB.panelAdv = not DB.panelAdv
+  U.ApplyPanelAdv()
+end)
+function U.ApplyPanelAdv()
+  local k
+  for k = 1, #U.advList do
+    local b = U.advList[k]
+    if b then
+      if DB.panelAdv then b:Show() else b:Hide() end
+    end
+  end
+  if U.bAdv then
+    U.bAdv.lbl:SetText(DB.panelAdv and "收起" or "高级")
+    if DB.panelAdv then
+      U.bAdv:SetBackdropBorderColor(0.25, 0.95, 0.45, 1)
+    else
+      U.bAdv:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
+    end
+  end
+end
+
 -- 底部按钮
 local function doResetLayout()
   -- 重置 = 回到默认布局（和首次安装一致）：动作条 1 底部居中、2/3/4 右侧竖排、小按钮排中线
@@ -5922,6 +5966,7 @@ SlashCmdList["EVALBARCFG"] = function()
   else
     syn()
     p:Show()
+    if U.ApplyPanelAdv then pcall(U.ApplyPanelAdv) end
   end
 end
 
