@@ -1415,6 +1415,7 @@ for i = 1, COUNT do
     pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp")
   end
   b:SetScript("OnMouseDown", function()
+    if U.pressBlock and (U.now or 0) < U.pressBlock then return end
     U.pressT = U.now or 0
     U.pressFresh = true
     if arg1 == "LeftButton" then U.pressSlot = U.SlotOf(this.idx) end
@@ -1570,6 +1571,7 @@ local function makeExtraButton(parent, slot, name)
     pcall(b.RegisterForClicks, b, "LeftButtonUp", "RightButtonUp")
   end
   b:SetScript("OnMouseDown", function()
+    if U.pressBlock and (U.now or 0) < U.pressBlock then return end
     U.pressT = U.now or 0
     U.pressFresh = true
     if arg1 == "LeftButton" then U.pressSlot = this.slot end
@@ -4279,6 +4281,7 @@ ticker:SetScript("OnUpdate", function()
   if dt > 1 then
     U.pressSlot = nil
     U.pressT = U.now or 0
+    U.pressBlock = (U.now or 0) + 0.8
     dt = 0.05
   end
   U.now = (U.now or 0) + dt
