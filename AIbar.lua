@@ -7531,7 +7531,9 @@ p:SetScript("OnHide", function()
   if U.SetMovable then pcall(U.SetMovable, false) end
   if U.modPaint then pcall(U.modPaint) end
   -- 预览保持开着（手动关）
+  if U.tuneRefresh then pcall(U.tuneRefresh) end
   if U.TuneRefresh then pcall(U.TuneRefresh) end
+  if U.SyncPanel then pcall(U.SyncPanel) end
   if U.TuneHide then U.TuneHide() end
 end)
 
