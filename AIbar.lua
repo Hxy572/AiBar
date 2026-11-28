@@ -470,6 +470,15 @@ end
 function U.AmplifyArrows(mul)
   mul = mul or 1.4
   local n = 0
+  local function centerOf(fr)
+    if not (fr.GetLeft and fr.GetTop and fr.GetWidth and fr.GetHeight) then return nil end
+    local ok1, l = pcall(fr.GetLeft, fr)
+    local ok2, t = pcall(fr.GetTop, fr)
+    local ok3, w = pcall(fr.GetWidth, fr)
+    local ok4, h = pcall(fr.GetHeight, fr)
+    if not (ok1 and ok2 and ok3 and ok4 and l and t and w and h) then return nil end
+    return l + w / 2, t - h / 2
+  end
   local function big(fr)
     if not fr or fr.__aiBigArrow or not fr.SetScale then return end
     fr.__aiBigArrow = true
@@ -478,7 +487,22 @@ function U.AmplifyArrows(mul)
       local ok, v = pcall(fr.GetScale, fr)
       if ok and tonumber(v) then sc = v end
     end
+    -- 以中心为基准放大：先记中心，缩放后把锚点补回去
+    local cx1, cy1 = centerOf(fr)
     pcall(fr.SetScale, fr, sc * mul)
+    if cx1 and fr.GetPoint then
+      local cx2, cy2 = centerOf(fr)
+      if cx2 then
+        local dx, dy = cx1 - cx2, cy1 - cy2
+        if math.abs(dx) > 0.5 or math.abs(dy) > 0.5 then
+          local pt, rl, rp, x, y = fr:GetPoint(1)
+          if pt then
+            fr:ClearAllPoints()
+            pcall(fr.SetPoint, fr, pt, rl, rp, (x or 0) + dx, (y or 0) + dy)
+          end
+        end
+      end
+    end
     n = n + 1
   end
   big(G("MinimapArrowFrame"))
