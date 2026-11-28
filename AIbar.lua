@@ -41,7 +41,7 @@ if type(DB.resTxt) ~= "table" then DB.resTxt = {} end
 if DB.resTxt.shard == nil then DB.resTxt.shard = true end
 
 local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortKeepSlots", "sortSkipBags", "sortMode", "sortHsPin", "bagSortAnchor", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
-               "rlButton", "cfgBtn", "sortBtn", "anchor", "rlAnchor", "bagSortAnchor", "cfgAnchor",
+               "npInit", "rlButton", "cfgBtn", "sortBtn", "anchor", "rlAnchor", "bagSortAnchor", "cfgAnchor",
                "classBar", "classScale", "classAnchor", "cfgScale",
                "jumpOn", "targetOn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
                "resOn", "resScale", "resWidth", "resBg", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
@@ -5244,6 +5244,14 @@ loader:SetScript("OnEvent", function()
   U.ApplyCfgBtn()
   if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
 
+  -- 默认打开敌方姓名版（只设一次，之后玩家自己改了就不再管）
+  if not DB.npInit then
+    DB.npInit = true
+    local ok, cur = pcall(GetCVar, "nameplateShowEnemies")
+    if ok and cur == "0" then
+      pcall(SetCVar, "nameplateShowEnemies", "1")
+    end
+  end
   U.FixOffscreen()
   if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
   -- 登录不再往聊天框打任何提示（用户要求干净）
