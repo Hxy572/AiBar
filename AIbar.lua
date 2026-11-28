@@ -17,8 +17,8 @@ AIbarDBC = AIbarDBC or {}
 local DB = AIbarDB
 local D = { cols = 6, icon = 72, gap = 8, skin = false,
             move = true, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
-            jumpOn = true, targetOn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, castLock = false, modBar = true, modCast = true, modRes = true, modUtil = true,
-            resOn = true, resScale = 1, resWidth = 200, resBg = true, resLocked = false, resCombatOnly = false, resAlpha = 1, 
+            jumpOn = true, targetOn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
+            resOn = true, resScale = 1, resWidth = 200, resBg = true, resCombatOnly = false, resAlpha = 1, 
             resOrder = { "power", "combo", "self", "target", "pet", "shard" },
             resH = { power = 12, combo = 14, self = 11, target = 11, pet = 11, shard = 14 },
             resPower = true, resCombo = true, resSelf = true, resTarget = true, resSwing = true, 
@@ -41,12 +41,12 @@ if type(DB.resTxt) ~= "table" then DB.resTxt = {} end
 if DB.resTxt.shard == nil then DB.resTxt.shard = true end
 
 local KEYS = { "cols", "icon", "gap", "skin", "move", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
-               "rlButton", "cfgBtn", "anchor", "rlAnchor",
+               "rlButton", "cfgBtn", "anchor", "rlAnchor", "cfgAnchor",
                "classBar", "classScale", "classAnchor", "cfgScale",
-               "jumpOn", "targetOn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "castLock", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
-               "resOn", "resScale", "resWidth", "resBg", "resLocked", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
+               "jumpOn", "targetOn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
+               "resOn", "resScale", "resWidth", "resBg", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
                "resPower", "resSwing", "resCombo", "resSelf", "resTarget",
-               "resPet", "resShard", "nudgeSel", "finCache", "pcMode", "slotItem", "slotName", "itemNames", "lootAnchor",
+               "resPet", "resShard", "nudgeSel", "tuneSel", "finCache", "pcMode", "slotItem", "slotName", "itemNames", "lootAnchor",
                "markAnchor", "markOffX", "markOffY", "markScale", "markOn", "barVer", "finVer", "seq", "sinkVer", "btnVer", "tcPosVer", "chatScale", "chars" }
 
 -- 平台识别：安卓触屏客户端提供 EVAL_RMB_BTN（长按/右键换算）；电脑端没有。
@@ -67,28 +67,34 @@ local LOC = {
     ["动作条"] = "Action", ["资源条"] = "Power", ["施法条"] = "Cast",
     ["模块"] = "Modules", ["其他"] = "Misc", ["辅助"] = "Utility",
     ["显示"] = "Display", ["布局"] = "Layout", ["微调"] = "Tune",
+    ["基本"] = "Basic",
+    ["方向键每次移动 5px"] = "Arrows move 5px", ["方向键每次移动"] = "Arrows move", ["当前："] = "Now: ",
+    ["微调模式"] = "Tune mode", ["点屏幕上的组件选中"] = "tap a part on screen",
+    ["解锁移动"] = "Unlock move",
+    ["大小"] = "Size",
+    ["自己施法条"] = "Own cast bar",
     ["模块开关"] = "Modules", ["目标施法条"] = "Target cast",
     ["组件"] = "Parts",
     ["上"] = "Up", ["下"] = "Down", ["左"] = "Left", ["右"] = "Right",
-    ["仅战斗"] = "Combat only", ["关闭"] = "Close", ["反转"] = "Reverse",
+    ["仅战斗"] = "Combat", ["关闭"] = "Close", ["反转"] = "Reverse",
     ["归零"] = "Reset", ["放大"] = "Bigger",
     ["缩小"] = "Smaller", ["文"] = "Text", ["移动"] = "Move",
     ["背景"] = "Background", ["背板"] = "Panel", ["资源锁定"] = "Lock power",
     ["跳大"] = "Jump+", ["跳小"] = "Jump-", ["跳跃"] = "Jump",
     ["目大"] = "Target+", ["目小"] = "Target-", ["目标"] = "Target",
     ["目标反转"] = "Reverse target", ["锁定"] = "Lock",
-    ["锁定技能"] = "Lock skills", ["预览"] = "Preview",
-    ["预览目标"] = "Preview target", ["重置位置"] = "Reset position",
+    ["锁定技能"] = "Lock", ["预览"] = "Preview",
+    ["预览目标"] = "Preview target", ["重置位置"] = "Reset",
     ["重置施法条位置"] = "Reset cast pos",
     ["第1条"] = "Bar 1", ["第2条"] = "Bar 2", ["第3条"] = "Bar 3", ["第4条"] = "Bar 4",
     ["辅助按钮"] = "Utility", ["职业栏"] = "Class bar", ["配置按钮"] = "Config",
-    ["聊天按钮"] = "Chat", ["RL 按钮"] = "RL",
+    ["聊天按钮"] = "Chat", ["RL 按钮"] = "RL", ["重载"] = "Reload", ["重载按钮"] = "Reload",
     ["平砍"] = "Swing", ["连击点"] = "Combo", ["自己血"] = "Self HP",
     ["目标血"] = "Target HP", ["宠物血"] = "Pet HP", ["碎片"] = "Shards",
     ["技能"] = "Spells", ["宏"] = "Macros", ["物品"] = "Items",
     ["上一页"] = "Prev", ["下一页"] = "Next", ["清空"] = "Clear",
     ["资源大小"] = "Power size", ["资源宽度"] = "Power width",
-    ["资源透明度"] = "Power alpha",
+    ["资源透明度"] = "Power alpha", ["缩放"] = "Scale", ["透明度"] = "Alpha",
     ["宽度"] = "Width", ["高度"] = "Height",
     ["目标宽度"] = "Target width", ["目标高度"] = "Target height",
     ["职业栏大小"] = "Class bar size",
@@ -96,7 +102,7 @@ local LOC = {
     ["选择一个技能 / 宏 / 物品"] = "Choose a spell / macro / item",
     ["AiBar 配置"] = "AiBar Config",
     ["左右"] = "X", ["上下"] = "Y",
-    ["首次安装"] = "First install", ["清"] = "CLR", ["就位"] = "RDY",
+    ["首次安装"] = "Install", ["清"] = "CLR", ["就位"] = "RDY",
     ["倒计时"] = "CD", ["再点一次确认"] = "Again",
     ["聊天按钮开关"] = "Chat buttons", ["设"] = "Cfg",
     ["说"] = "S", ["喊"] = "Y", ["会"] = "G", ["队"] = "P", ["团"] = "R",
@@ -108,11 +114,47 @@ local LOC = {
     ["每行几个"] = "Columns", ["格子数量"] = "Slots",
     ["图标尺寸"] = "Icon size", ["格子间距"] = "Grid gap",
     ["职业标"] = "Class mark", ["标记"] = "Marks",
+    ["聊天栏"] = "Chat bar", ["标记栏"] = "Marks bar",
+    ["启用"] = "Enable", ["文字高度"] = "Text height",
     ["团队"] = "Group", ["就位"] = "RDY", ["倒计时"] = "CD",
     ["清"] = "CLR",
     ["语言已切换"] = "Language changed",
     ["界面语言在重载后生效"] = "The interface language changes after reloading the UI.",
     ["立即重载"] = "Reload now", ["稍后"] = "Later",
+    ["启"] = "On", ["配置"] = "Config",
+    ["宏：通用"] = "Macros: general", ["角色"] = "character", ["；GetMacroInfo "] = "; GetMacroInfo ",
+    ["可用"] = "available", ["不可用"] = "unavailable",
+    ["平台模式："] = "Platform mode: ", ["电脑"] = "PC", ["触屏"] = "touch", ["自动"] = "auto",
+    ["（尺寸需要 /reload 或点重载按钮后生效）"] = " (sizes apply after /reload or Reload)",
+    ["轻量模式：关掉闪光/资源文字/周期重设"] = "Light mode: flash / power text / periodic reset off",
+    ["全关"] = "All off", ["全开"] = "All on", ["关"] = "off", ["开"] = "on",
+    ["语言 / language: "] = "Language: ", ["（/reload 后界面生效）"] = " (applies after /reload)",
+    ["用法：/abc lang zh | en | auto"] = "Usage: /abc lang zh | en | auto",
+    ["技能锁定："] = "Skill lock: ",
+    ["开（非空格不能换技能，空位还能加）"] = "on (used slots locked, empty slots still work)",
+    ["聊天快捷按钮："] = "Chat bar buttons: ",
+    ["已应用"] = "Applied",
+    ["/ab　打开配置面板"] = "/ab  open config panel",
+    ["/abc skin　背板开/关"] = "/abc skin  backdrop on/off",
+    ["/abc move　进入/退出移动模式"] = "/abc move  enter/exit move mode",
+    ["/abc pc　平台模式：自动 / 电脑 / 触屏"] = "/abc pc  platform: auto / PC / touch",
+    ["/abc chatbar　聊天框上方快捷频道按钮 开/关"] = "/abc chatbar  quick channel buttons on/off",
+    ["/abc lock　技能锁定 开/关（非空格不能换，空位仍可加）"] = "/abc lock  skill lock on/off (used slots locked)",
+    ["操作：空格子左键选技能/宏/物品；有技能短按施放，长按 3 秒或右键换技能"] = "Usage: tap empty slot to pick spell/macro/item; tap to cast, hold 3s or right-click to replace",
+    ["界面：打开「移动」后拖动各组件；「配置」按钮随时可拖；改动即时生效"] = "UI: turn on Move to drag parts; the Config button is always draggable; changes apply instantly",
+    ["界面：「模块」页关掉哪块就还回原生"] = "UI: turning a module off in Modules restores the native frame",
+    ["标记：组队/团队里只有队长、团长和助理能打标记"] = "Marks: only the party/raid leader or an assistant can mark",
+    ["AiBar 配置｜点一下打开面板"] = "AiBar config | tap to open",
+    ["就位确认：单人无效，需要先组队"] = "Ready check: needs a group",
+    ["就位确认：已发起"] = "Ready check: started",
+    ["就位确认：已确认就位"] = "Ready check: confirmed",
+    ["第 "] = "Page ", [" 页 · 共 "] = " / ", [" 项"] = " items",
+    ["拖动"] = "Drag", ["职业拖动"] = "Class drag",
+    ["说话  /s"] = "Say  /s", ["呼喊  /y"] = "Yell  /y", ["公会  /g"] = "Guild  /g",
+    ["小队  /p"] = "Party  /p", ["团队  /ra"] = "Raid  /ra", ["综合  /1"] = "General  /1",
+    ["交易  /2"] = "Trade  /2", ["本地防务  /3"] = "LocalDefense  /3",
+    ["世界防务  /4"] = "WorldDefense  /4", ["寻求组队  /5"] = "LookingForGroup  /5",
+    ["掷骰  /random 100"] = "Roll  /random 100",
   },
 }
 
@@ -416,6 +458,10 @@ end
 
 -- 强制落盘：客户端如果提供 SaveVariables()，就能主动把存档写进文件，
 -- 不用等到正常退出（手机上大多是直接杀进程，等不到写盘）。
+function U.SaveSoon()
+  U.saveDue = (U.now or 0) + 1.2
+end
+
 function U.Flush(force)
   if type(SaveVariables) ~= "function" then return false end
   local now = GetTime()
@@ -928,7 +974,7 @@ local function utilUnit(key, icon, label, fn)
   btn.icon = ic
   local fr = btn:CreateTexture(nil, "OVERLAY")
   fr:SetAllPoints(btn)
-  fr:SetTexture("Interface\\AddOns\\AiBar\\border.tga")
+  fr:SetTexture("Interface\\AddOns\\AIbar\\tex\\border.tga")
   local lb = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   lb:SetPoint("CENTER", btn, "CENTER", 0, 0)
   lb:SetText(label)
@@ -2061,12 +2107,15 @@ function U.ApplyRes()
       resF:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 400)
     end
   end
-  if DB.resOn and (not DB.resCombatOnly or UnitAffectingCombat("player")) then
+  local resShown = DB.resOn and (not DB.resCombatOnly or UnitAffectingCombat("player"))
+  if resShown then
     resF:Show()
   else
     resF:Hide()
   end
-  if resF.EnableMouse then pcall(resF.EnableMouse, resF, not DB.resLocked) end
+  if resF.SetAlpha then resF:SetAlpha(DB.resAlpha or 1) end
+  if U.UpdateMoveGhosts then U.UpdateMoveGhosts() end
+  if resF.EnableMouse then pcall(resF.EnableMouse, resF, DB.move and true or false) end
   if not resF.__hooked then
     resF.__hooked = true
     U.MakeDraggable(resF, resF, {
@@ -3310,10 +3359,75 @@ function clampToScreen(f)
   end
 end
 
+-- 解锁移动时：没显示的资源条/施法条只画一圈金色轮廓，不显示本体，可直接拖
+do
+  local function mkGhost(key)
+    local f = CreateFrame("Button", "AIbarGhost" .. key, UIParent)
+    if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
+    if f.SetFrameLevel then f:SetFrameLevel(90) end
+    f:SetBackdrop({
+      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      tile = true, tileSize = 16, edgeSize = 12,
+      insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+    f:SetBackdropBorderColor(1, 0.86, 0.25, 0.9)
+    f:Hide()
+    return f
+  end
+
+  local function place(g, fr, on)
+    if not g then return end
+    if not on or not fr or (fr.IsShown and fr:IsShown()) then g:Hide(); return end
+    local l, b = fr:GetLeft(), fr:GetBottom()
+    if not l or not b then g:Hide(); return end
+    local r = fr.GetRight and fr:GetRight()
+    local t = fr.GetTop and fr:GetTop()
+    local w = (r and (r - l)) or fr:GetWidth()
+    local h = (t and (t - b)) or fr:GetHeight()
+    if not w or not h or w <= 0 or h <= 0 then g:Hide(); return end
+    g:ClearAllPoints()
+    g:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)
+    g:SetWidth(w)
+    g:SetHeight(h)
+    g:Show()
+  end
+
+  function U.UpdateMoveGhosts()
+    if not U.ghostRes then
+      U.ghostRes = mkGhost("Res")
+      U.ghostSelf = mkGhost("CastSelf")
+      U.ghostTgt = mkGhost("CastTarget")
+      U.MakeDraggable(U.ghostRes, U.ghostRes, {
+        canDrag = function() return DB.move end,
+        drop = function(pt, rel, rp, x, y) DB.resAnchor = { pt, rp, x, y }; U.ApplyRes() end,
+      })
+      U.MakeDraggable(U.ghostSelf, U.ghostSelf, {
+        canDrag = function() return DB.move end,
+        drop = function(pt, rel, rp, x, y) DB.castSelfAnchor = { pt, rp, x, y }; U.UpdateCasts() end,
+      })
+      U.MakeDraggable(U.ghostTgt, U.ghostTgt, {
+        canDrag = function() return DB.move end,
+        drop = function(pt, rel, rp, x, y) DB.castTargetAnchor = { pt, rp, x, y }; U.UpdateCasts() end,
+      })
+    end
+    -- 只在面板打开、且解锁移动时显示轮廓，正常游戏里不出现
+    local cfg = G("AIbarConfig")
+    local on = DB.move and U.moveArmed and cfg and cfg:IsShown() and true or false
+    -- 只有“模块开着、但当前没显示”才画金框；模块关掉就完全不管
+    local resOn = DB.resOn and true or false
+    local castOn = DB.castOn and DB.modCast ~= false and true or false
+    place(U.ghostRes, G("AIbarRes"), on and resOn)
+    place(U.ghostSelf, G("AIbarCastSelf"), on and castOn)
+    place(U.ghostTgt, G("AIbarCastTarget"), on and castOn)
+  end
+end
+
 function U.SetMovable(on)
   DB.move = on and true or false
   U.Geo = true
   if on then handle:Show() else handle:Hide() end
+  if U.ApplyRes then pcall(U.ApplyRes) end
+  if U.UpdateCasts then pcall(U.UpdateCasts) end
 end
 
 -- ---------- RL 按钮 ----------
@@ -3330,7 +3444,7 @@ rl:SetBackdropColor(0.30, 0.10, 0.09, 0.92)
 rl:SetBackdropBorderColor(0.55, 0.35, 0.30, 1)
 local rlTxt = rl:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 rlTxt:SetPoint("CENTER", rl, "CENTER")
-rlTxt:SetText("|cffffddddRL|r")
+rlTxt:SetText("|cffffdddd" .. U.L("重载") .. "|r")
 if DB.rlAnchor then
   rl:SetPoint(DB.rlAnchor[1], UIParent, DB.rlAnchor[2], DB.rlAnchor[3], DB.rlAnchor[4])
 else
@@ -3377,7 +3491,7 @@ local function toggleConfig()
 end
 
 -- 固定在小地图正上方：不能拖动，按下出说明、点一下开关面板
-cfgBtn:SetScript("OnMouseDown", function() U.ShowTip(cfgBtn, "AiBar 配置｜点一下打开面板") end)
+cfgBtn:SetScript("OnMouseDown", function() U.ShowTip(cfgBtn, L("AiBar 配置｜点一下打开面板")) end)
 cfgBtn:SetScript("OnMouseUp", function() U.HideTip() end)
 cfgBtn:SetScript("OnClick", toggleConfig)
 
@@ -3399,6 +3513,11 @@ end
 
 -- 偏移只算一次并缓存：反复开关面板/显隐按钮时不再重算，按钮就不会一点点挪位
 function U.CfgPlace()
+  if DB.cfgAnchor then
+    cfgBtn:ClearAllPoints()
+    cfgBtn:SetPoint(DB.cfgAnchor[1], UIParent, DB.cfgAnchor[2], DB.cfgAnchor[3], DB.cfgAnchor[4])
+    return true
+  end
   local mm = Minimap
   if not mm then return false end
   if not U.cfgOffX then
@@ -3672,6 +3791,10 @@ ticker:SetScript("OnUpdate", function()
   local dt = arg1 or 0
   if dt > 1 then dt = dt / 1000 end
   U.now = (U.now or 0) + dt
+  if U.saveDue and U.now >= U.saveDue then
+    U.saveDue = nil
+    U.Save(true)
+  end
   if U.pressSlot then
     if U.now - (U.pressT or 0) >= 3 then
       local ps = U.pressSlot
@@ -3880,7 +4003,7 @@ end
 SLASH_EVALBARCMD1 = "/abc"
 
 local function say(t)
-  DEFAULT_CHAT_FRAME:AddMessage("|cff7CECFFAiBar|r " .. t)
+  DEFAULT_CHAT_FRAME:AddMessage("|cff7CECFFAiBar|r " .. U.L(t))
 end
 
 -- ---------- 触屏摇杆（移动轮盘）诊断 ----------
@@ -3974,15 +4097,15 @@ do
       say(msg)
     end
     if not raid and not party then
-      tell("就位确认：单人无效，需要先组队")
+      tell(L("就位确认：单人无效，需要先组队"))
       return
     end
     if isLeader then
       if type(DoReadyCheck) == "function" then pcall(DoReadyCheck) end
-      tell("就位确认：已发起")
+      tell(L("就位确认：已发起"))
     else
       if type(ConfirmReadyCheck) == "function" then pcall(ConfirmReadyCheck, 1) end
-      tell("就位确认：已确认就位")
+      tell(L("就位确认：已确认就位"))
     end
   end
 end
@@ -4022,7 +4145,7 @@ end
   local function markDenied()
     if not U.markWarned then
       U.markWarned = true
-      say("标记：组队/团队里只有队长、团长和助理能打标记")
+      say(L("标记：组队/团队里只有队长、团长和助理能打标记"))
     end
   end
 
@@ -4246,8 +4369,8 @@ SlashCmdList["EVALBARCMD"] = function(msg)
       local ok, a, b = pcall(GetNumMacros)
       if ok then gen, char = tonumber(a) or 0, tonumber(b) or 0 end
     end
-    say("宏：通用 " .. gen .. " / 角色 " .. char ..
-        "；GetMacroInfo " .. (type(GetMacroInfo) == "function" and "可用" or "不可用"))
+    say(L("宏：通用") .. " " .. gen .. " / " .. L("角色") .. " " .. char ..
+        L("；GetMacroInfo ") .. (type(GetMacroInfo) == "function" and L("可用") or L("不可用")))
     return
   elseif msg == "pc" then
     if DB.pcMode == nil then DB.pcMode = "pc"
@@ -4255,8 +4378,8 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     else DB.pcMode = nil end
     U.TouchMode = U.IsTouchClient()
     U.Save(true)
-    say("平台模式：" .. (DB.pcMode == "pc" and "电脑" or DB.pcMode == "touch" and "触屏" or "自动") ..
-        "（尺寸需要 /reload 或点 RL 重载后生效）")
+    say(L("平台模式：") .. (DB.pcMode == "pc" and L("电脑") or DB.pcMode == "touch" and L("触屏") or L("自动")) ..
+        L("（尺寸需要 /reload 或点重载按钮后生效）"))
     return
   elseif msg == "light" then
     U.LightMode(true)
@@ -4273,7 +4396,7 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     else
       U.off = U.off or {}
       U.off[which] = not U.off[which]
-      say(which .. "：" .. (U.off[which] and "关" or "开"))
+      say(which .. "：" .. (U.off[which] and L("关") or L("开")))
     end
     return
   elseif string.sub(msg, 1, 4) == "lang" then
@@ -4281,7 +4404,7 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     if which == "zh" or which == "en" or which == "auto" then
       DB.lang = which
       U.Save(true)
-      say("语言 / language: " .. which .. "（/reload 后界面生效）")
+      say(L("语言 / language: ") .. which .. L("（/reload 后界面生效）"))
     else
       say("用法：/abc lang zh | en | auto")
     end
@@ -4289,13 +4412,13 @@ SlashCmdList["EVALBARCMD"] = function(msg)
   elseif msg == "lock" then
     DB.skillLock = not DB.skillLock
     U.Save(true)
-    say("技能锁定：" .. (DB.skillLock and "开（非空格不能换技能，空位还能加）" or "关"))
+    say(L("技能锁定：") .. (DB.skillLock and L("开（非空格不能换技能，空位还能加）") or L("关")))
     return
   elseif msg == "chatbar" then
     DB.chatBar = (DB.chatBar == false)
     U.ApplyChatBar()
     U.Save(true)
-    say("聊天快捷按钮：" .. (DB.chatBar ~= false and "开" or "关"))
+    say(L("聊天快捷按钮：") .. (DB.chatBar ~= false and L("开") or L("关")))
     return
   elseif msg == "help" or msg == "" then
     say("/ab　打开配置面板")
@@ -4554,7 +4677,7 @@ local function makeBar(key, defY, r, g, b)
   f:EnableMouse(true)
   f.castKey = key
   U.MakeDraggable(f, f, {
-    canDrag = function() return not DB.castLock end,
+    canDrag = function() return DB.move end,
     drop = function(pt, relf, rp, x, y) DB["cast" .. key .. "Anchor"] = { pt, rp, x, y } end,
   })
   f:Hide()
@@ -4588,6 +4711,7 @@ local function paintBar(f, unit, info)
     f:Hide()
     return
   end
+  if f.SetAlpha then f:SetAlpha(1) end
   local dur = info.stopT - info.startT
   if dur <= 0 then dur = 0.01 end
   -- 消耗式：条一开始是满的，随时间变短
@@ -4698,8 +4822,11 @@ function U.UpdateCasts()
   if not DB.castOn or DB.modCast == false then
     U.castSelf:Hide()
     U.castTarget:Hide()
+    if U.UpdateMoveGhosts then U.UpdateMoveGhosts() end
     return
   end
+  if U.castSelf.SetAlpha then U.castSelf:SetAlpha(1) end
+  if U.castTarget.SetAlpha then U.castTarget:SetAlpha(1) end
   local sp, st = readCast("player"), readCast("target")
   -- 预览：模拟一次 3 秒施法
   local now2 = GetTime()
@@ -4713,6 +4840,7 @@ function U.UpdateCasts()
   end
   paintBar(U.castSelf, "player", sp)
   paintBar(U.castTarget, "target", st)
+  if U.UpdateMoveGhosts then U.UpdateMoveGhosts() end
 end
 
 
@@ -5021,7 +5149,7 @@ function U.RefreshPicker()
   if state.mode == "macro" and #state.list == 0 then
     pageLbl:SetText("|cffff8888客户端没有提供宏列表，直接用技能即可|r")
   else
-    pageLbl:SetText("第 " .. state.page .. " / " .. pages .. " 页 · 共 " .. #state.list .. " 项")
+    pageLbl:SetText(L("第 ") .. state.page .. " / " .. pages .. L(" 页 · 共 ") .. #state.list .. L(" 项"))
   end
 end
 
@@ -5035,6 +5163,65 @@ f:Hide()
 
 end
 
+-- ---------- 微调高亮：选中的组件在外面套一圈闪的金边 ----------
+do
+  local hl = CreateFrame("Frame", "AIbarTuneHL", UIParent)
+  if hl.SetFrameStrata then hl:SetFrameStrata("TOOLTIP") end
+  hl:SetBackdrop({
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 26,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+  })
+  hl:SetBackdropColor(1, 0.84, 0.30, 0.10)
+  hl:SetBackdropBorderColor(1, 0.84, 0.30, 0.9)
+  hl:Hide()
+  hl:SetScript("OnUpdate", function()
+    local a = 0.8 + 0.2 * math.sin((U.now or 0) * 6)
+    hl:SetBackdropBorderColor(1, 0.86, 0.20, a)
+    hl:SetBackdropColor(1, 0.86, 0.20, 0.24 + 0.10 * math.sin((U.now or 0) * 6))
+  end)
+  U.tuneHL = hl
+end
+
+function U.TuneHide()
+  if U.tuneHL then U.tuneHL:Hide() end
+end
+
+-- 取框体在屏幕上的 BOTTOMLEFT + 宽高（拿不到就返回 nil）
+function U.TuneRect(fr)
+  if not fr or not fr.GetLeft then return nil end
+  local l, b = fr:GetLeft(), fr:GetBottom()
+  if not l or not b then return nil end
+  local r = fr.GetRight and fr:GetRight()
+  local t = fr.GetTop and fr:GetTop()
+  local w = (r and (r - l)) or fr:GetWidth()
+  local h = (t and (t - b)) or fr:GetHeight()
+  if not w or not h or w <= 0 or h <= 0 then return nil end
+  return l, b, w, h
+end
+
+-- 把高亮框套到目标上；拿不到坐标就藏起来
+function U.TuneHighlight(fr)
+  local hl = U.tuneHL
+  if not hl then return end
+  local l, b, w, h = U.TuneRect(fr)
+  if not l then U.TuneHide(); return end
+  hl:ClearAllPoints()
+  hl:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 2, b - 2)
+  hl:SetWidth(w + 4)
+  hl:SetHeight(h + 4)
+  hl:Show()
+end
+
+-- 微调目标名 -> 框体（组件在 U.NUDGE，另外三个单独列）
+function U.TuneFrame(i)
+  local t = U.NUDGE and U.NUDGE[i]
+  if t then return getglobal(t[2]) end
+  return nil
+end
+
+-- 配置面板很大（几百个框体），改成第一次打开时再建，减少登录时的开销
 do  -- 配置面板
 local U = AIbar
 local DB = AIbarDB
@@ -5063,7 +5250,11 @@ p:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
 
 local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 title:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -10)
-title:SetText("|cffd8c081" .. L("AiBar 配置") .. "|r |cff888888v1.0.6|r")
+local function titleText()
+  return "|cffd8c081" .. L("AiBar 配置") .. "|r |cff888888v1.0.6 by Hxy|r"
+end
+title:SetText(titleText())
+U.regI18n(function() title:SetText(titleText()) end)
 
 -- ===== 布局常量 =====
 local PADX = 16          -- 左右内边距
@@ -5125,8 +5316,8 @@ end
 local function syn()
   local i
   for i = 1, #widgets do widgets[i]() end
-  -- 配置面板每次改完立刻存档并落盘：手机端可能来不及等到 5 秒的定时保存
-  if U.Save then U.Save(true) end
+  -- 连续点 +/- 时合并写盘，1.2 秒后再落盘，避免每次都调三次 SaveVariables
+  if U.SaveSoon then U.SaveSoon() end
 end
 -- 面板缩放：右上角 - / +（记在 cfgScale，下次打开沿用）
 local function applyPanelScale(v)
@@ -5175,6 +5366,39 @@ do
     updateScaleLabel()
   end, true)
   bSP:ClearAllPoints(); bSP:SetPoint("TOPRIGHT", p, "TOPRIGHT", -8, -6)
+
+  -- 语言放标题行右侧，紧挨缩放
+  local langBtns = {}
+  local li
+  local opts = { { "zh", "ZH" }, { "en", "EN" } }
+  for li = 1, #opts do
+    local code, name = opts[li][1], opts[li][2]
+    local b = mkBtn(name, 0, 0, 44, 26, function()
+      DB.lang = code
+      U.Save(true)
+      -- 立刻按新语言重套一遍，别等 /reload 后有的字还是中文
+      if U.ReI18n then pcall(U.ReI18n) end
+      if p:IsShown() then pcall(syn) end
+      U.LangReloadTip(code)
+    end, true)
+    b:ClearAllPoints()
+    b:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 122 + (li - 1) * 48, 16)
+    langBtns[li] = { code = code, b = b }
+  end
+  widgets[#widgets + 1] = function()
+    local cur = U.CurLang()
+    local k
+    for k = 1, #langBtns do
+      local e = langBtns[k]
+      if e.code == cur then
+        e.b:SetBackdropColor(0.55, 0.44, 0.18, 1)
+        e.b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+      else
+        e.b:SetBackdropColor(0.14, 0.13, 0.12, 0.95)
+        e.b:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
+      end
+    end
+  end
 end
 
 local function touch()
@@ -5202,7 +5426,7 @@ local function stepper(y, label, key, min, max, step, suffix)
   U.regI18n(function() lb:SetText(L(label)) end)
   reg(lb)
   local val = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  val:SetPoint("TOPLEFT", p, "TOPLEFT", 186, y - 20)
+  val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, y - 20)   -- 靠右对齐，紧挨 -/+ 按钮
   reg(val)
   local bM = mkBtn("-", 246, y - 8, 40, 30, function()
     DB[key] = math.max(min, DB[key] - step); touch()
@@ -5220,12 +5444,11 @@ end
 curTab = 1
 local y = TOP
 
-section("显示", y); y = y - SGAP
+-- 整页统一 4 列：14 / 98 / 182 / 266，宽 80，跨板块也对齐
+section("基本", y); y = y - SGAP
 
-local bMove = mkBtn("移动", 14, y - 8, 104, 30, function() U.SetMovable(not DB.move); touch() end)
-local bSkin = mkBtn("背板", 124, y - 8, 104, 30, function() DB.skin = not DB.skin; touch() end)
-y = y - ROW
-local bLockSkill = mkBtn("锁定技能", 14, y - 8, 104, 30, function()
+local bSkin = mkBtn("背板", 14, y - 8, 80, 30, function() DB.skin = not DB.skin; touch() end)
+local bLockSkill = mkBtn("锁定技能", 98, y - 8, 80, 30, function()
   DB.skillLock = not DB.skillLock
   touch()
 end)
@@ -5237,7 +5460,7 @@ section("布局", y); y = y - SGAP
 local barSel = {}
 local bi
 for bi = 1, 4 do
-  barSel[bi] = mkBtn("第" .. bi .. "条", 14 + (bi - 1) * 82, y - 12, 78, 28, function()
+  barSel[bi] = mkBtn("第" .. bi .. "条", 14 + (bi - 1) * 84, y - 12, 80, 28, function()
     DB.curBar = bi
     touch()
   end)
@@ -5271,7 +5494,7 @@ local function stepperCfg(yy, label, field, min, max, step)
   U.regI18n(function() lb:SetText(L(label)) end)
   reg(lb)
   local val = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  val:SetPoint("TOPLEFT", p, "TOPLEFT", 186, yy - 20)
+  val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, yy - 20)   -- 靠右对齐，紧挨 -/+ 按钮
   reg(val)
   mkBtn("-", 246, yy - 8, 40, 30, function()
     local c = U.BarCfg(DB.curBar or 1)
@@ -5292,17 +5515,20 @@ stepperCfg(y, "每行几个", "cols", 1, 12, 1); y = y - ROW
 stepperCfg(y, "格子数量", "slots", 1, 12, 1); y = y - ROW
 stepperCfg(y, "图标尺寸", "icon", 44, 96, 4); y = y - ROW
 stepperCfg(y, "格子间距", "gap", 0, 20, 2); y = y - ROW
-local bBar2 = mkBtn("第2条", 14, y - 8, 104, 30, function() DB.bar2 = not DB.bar2; touch() end)
-local bBar3 = mkBtn("第3条", 124, y - 8, 104, 30, function() DB.bar3 = not DB.bar3; touch() end)
-local bBar4 = mkBtn("第4条", 234, y - 8, 104, 30, function() DB.bar4 = not DB.bar4; touch() end)
+-- 显示哪几条：第1条常显，所以三个开关直接摆在第 2/3/4 条的列下面
+U.barShowTag = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+U.barShowTag:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 20)
+U.barShowTag:SetText(L("显示"))
+U.regI18n(function() U.barShowTag:SetText(L("显示")) end)
+reg(U.barShowTag)
+local bBar2 = mkBtn("第2条", 98, y - 8, 80, 30, function() DB.bar2 = not DB.bar2; touch() end)
+local bBar3 = mkBtn("第3条", 182, y - 8, 80, 30, function() DB.bar3 = not DB.bar3; touch() end)
+local bBar4 = mkBtn("第4条", 266, y - 8, 80, 30, function() DB.bar4 = not DB.bar4; touch() end)
 y = y - ROW
-section("组件", y); y = y - SGAP
-stepper(y, "职业栏大小", "classScale", 0.6, 2.4, 0.1, ""); y = y - ROW
 
 local PAGE1_H = -y + 70
 
 widgets[#widgets + 1] = function()
-  setToggle(bMove, "移动", DB.move)
   setToggle(bSkin, "背板", DB.skin, "显", "隐")
   setToggle(bBar2, "第2条", DB.bar2)
   setToggle(bBar3, "第3条", DB.bar3)
@@ -5310,26 +5536,10 @@ widgets[#widgets + 1] = function()
 end
 
 -- ===== 第 2 页:资源 =====
+-- 整页包在函数里，避免主块再吃 200 个 local 名额
+local PAGE2_H = (function()
 curTab = 2
-y = TOP
-
-local bRBg = mkBtn("背景", 14, y - 8, 104, 30, function() DB.resBg = not DB.resBg; touch() end)
-local bRCb = mkBtn("仅战斗", 124, y - 8, 104, 30, function() DB.resCombatOnly = not DB.resCombatOnly; touch() end)
-local bLock = mkBtn("资源锁定", 234, y - 8, 104, 30, function()
-  DB.resLocked = not (DB.resLocked ~= false)
-  U.ApplyRes()
-  touch()
-end)
-widgets[#widgets + 1] = function()
-  setToggle(bLock, "锁定", DB.resLocked ~= false)
-end
-y = y - ROW
-
-stepper(y, "资源大小", "resScale", 0.6, 1.6, 0.1, ""); y = y - ROW
-stepper(y, "资源宽度", "resWidth", 160, 420, 20, " px"); y = y - ROW
-stepper(y, "资源透明度", "resAlpha", 0.3, 1, 0.1, ""); y = y - ROW
-
-section("模块", y); y = y - SGAP
+local y = TOP
 
 local MODS = {
   { k = "power",  on = "resPower",  label = "资源条" },
@@ -5339,275 +5549,276 @@ local MODS = {
   { k = "target", on = "resTarget", label = "目标血" },
   { k = "pet",    on = "resPet",    label = "宠物血" },
   { k = "shard",  on = "resShard",  label = "碎片"   },
-
 }
+local resSel = 1
+local function modSel() return MODS[resSel] end
 
-local mi
-for mi = 1, #MODS do
-  local m = MODS[mi]
-  local bT = mkBtn(m.label, 14, y - 8, 96, 30, function()
-    DB[m.on] = not DB[m.on]; touch()
-  end)
-  mkBtn("上", 118, y - 8, 30, 30, function()
-    U.FixResData()
-    local o = DB.resOrder
-    local i
-    for i = 2, #o do
-      if o[i] == m.k then o[i], o[i - 1] = o[i - 1], o[i]; touch(); return end
-    end
-  end)
-  mkBtn("下", 152, y - 8, 30, 30, function()
-    U.FixResData()
-    local o = DB.resOrder
-    local i
-    for i = 1, #o - 1 do
-      if o[i] == m.k then o[i], o[i + 1] = o[i + 1], o[i]; touch(); return end
-    end
-  end)
+DB.resTxt = DB.resTxt or {}
 
-  do
-    local hTxt = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    hTxt:SetPoint("TOPLEFT", p, "TOPLEFT", 196, y - 20)
-    reg(hTxt)
-    widgets[#widgets + 1] = function()
-      hTxt:SetText(tostring((DB.resH and DB.resH[m.k]) or 12))
-    end
-    mkBtn("-", 236, y - 8, 36, 30, function()
-      DB.resH = DB.resH or {}
-      DB.resH[m.k] = math.max(4, (DB.resH[m.k] or 12) - 2); touch()
-    end)
-    mkBtn("+", 276, y - 8, 36, 30, function()
-      DB.resH = DB.resH or {}
-      DB.resH[m.k] = math.min(40, (DB.resH[m.k] or 12) + 2); touch()
-    end)
-  end
+section("显示", y); y = y - SGAP
 
-  -- 每条后面一个“文”开关：控制该条是否显示数字
-  DB.resTxt = DB.resTxt or {}
-  local bTxt = mkBtn("文", 316, y - 8, 34, 30, function()
-    DB.resTxt[m.k] = not DB.resTxt[m.k]
-    touch()
-  end)
-  widgets[#widgets + 1] = function()
-    if DB.resTxt[m.k] then
-      bTxt:SetBackdropColor(0.55, 0.44, 0.18, 1)
-      bTxt:SetBackdropBorderColor(1, 0.86, 0.35, 1)
-    else
-      bTxt:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
-      bTxt:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
-    end
-  end
-
-  widgets[#widgets + 1] = function()
-    setToggle(bT, m.label, DB[m.on])
-  end
-
-  y = y - ROW
-end
-
-widgets[#widgets + 1] = function()
-  setToggle(bRCb, "仅战斗", DB.resCombatOnly)
-  setToggle(bRBg, "背景", DB.resBg, "显", "隐")
-end
-
-local PAGE2_H = -y + 70
-
--- ===== 第 5 页:其他 =====
-curTab = 5
-y = TOP
-
-
-
-section("微调", y); y = y - SGAP
-
-;(function()
-y = y - 8
-local tcl = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-tcl:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 6)
-tcl:SetText(L("微调（选对象，再用方向键）"))
-U.regI18n(function() tcl:SetText(L("微调（选对象，再用方向键）")) end)
-reg(tcl)
-y = y - 22
-
-local microButtons = {}
-local microVal
-local function microRefresh()
-  local t = U.MicroTarget()
-  local i
-  for i = 1, #microButtons do
-    local b = microButtons[i]
-    if b.key == t then
-      b.btn:SetBackdropColor(0.55, 0.44, 0.18, 1)
-      b.btn:SetBackdropBorderColor(1, 0.86, 0.35, 1)
-    else
-      b.btn:SetBackdropColor(0.18, 0.16, 0.12, 0.92)
-      b.btn:SetBackdropBorderColor(0.5, 0.42, 0.28, 1)
-    end
-  end
-  if microVal then
-    if t == "tc" then
-      microVal:SetText(L("职业标") .. "  X " .. tostring(DB.tcX or 0) .. "  Y " .. tostring(DB.tcY or 0))
-    elseif t == "chat" then
-      microVal:SetText(L("聊天按钮") .. "  X " .. tostring(DB.chatX or 0) .. "  Y " .. tostring(DB.chatY or 0))
-    elseif t == "jump" then
-      microVal:SetText(L("跳按钮") .. "  " .. L("用方向键移动"))
-    else
-      microVal:SetText(L("目标按钮") .. "  " .. L("用方向键移动"))
-    end
-  end
-end
-
-local mTargets = { { "tc", "职业标" }, { "chat", "聊天按钮" }, { "mark", "标记" } }
-local mi2
-for mi2 = 1, #mTargets do
-  local mt = mTargets[mi2]
-  local mb = mkBtn(mt[2], 14 + (mi2 - 1) * 106, y - 4, 98, 28, function()
-    U.micro = mt[1]
-    microRefresh()
-  end)
-  microButtons[#microButtons + 1] = { key = mt[1], btn = mb }
-end
-y = y - 32
-
-local STEP = 5
-mkBtn("左", 14, y - 4, 66, 28, function() U.MicroNudge(-STEP, 0); microRefresh(); touch() end)
-mkBtn("右", 84, y - 4, 66, 28, function() U.MicroNudge(STEP, 0); microRefresh(); touch() end)
-mkBtn("上", 154, y - 4, 66, 28, function() U.MicroNudge(0, STEP); microRefresh(); touch() end)
-mkBtn("下", 224, y - 4, 66, 28, function() U.MicroNudge(0, -STEP); microRefresh(); touch() end)
-y = y - 32
-
-local function microScale(plus)
-  local t = U.MicroTarget()
-  if t == "mark" then
-    DB.markScale = math.min(2.4, math.max(0.6, (DB.markScale or 1) + (plus and 0.1 or -0.1)))
-    if U.ApplyMarks then U.ApplyMarks() end
-  elseif t == "chat" then
-    DB.chatScale = math.min(2.2, math.max(0.6, (DB.chatScale or 1) + (plus and 0.1 or -0.1)))
-    U.ApplyChatBar()
-  else
-    -- 以默认 26 为基准：往下 2 级、往上 5 级（每级 2px）
-    local base = 26
-    DB.tcSize = math.min(base + 10, math.max(base - 4, (DB.tcSize or base) + (plus and 2 or -2)))
-    U.UpdateTargetClass()
-  end
-  microRefresh(); touch()
-end
-local function microShow()
-  local t = U.MicroTarget()
-  if t == "mark" then
-    DB.markOn = not (DB.markOn ~= false)
-    if U.ApplyMarks then U.ApplyMarks() end
-  elseif t == "chat" then
-    DB.chatBar = not (DB.chatBar ~= false)
-  else
-    DB.targetClass = not DB.targetClass
-    U.UpdateTargetClass()
-  end
-  microRefresh(); touch()
-end
-mkBtn("缩小", 14, y - 4, 90, 28, function() microScale(false) end)
-mkBtn("放大", 108, y - 4, 90, 28, function() microScale(true) end)
-mkBtn("显示", 202, y - 4, 90, 28, function() microShow() end)
-y = y - 34
-
-
-microVal = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-microVal:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 4)
-reg(microVal)
-widgets[#widgets + 1] = microRefresh
-microRefresh()
-y = y - 30
-
-
-end)()
-
--- 配置快照
-
--- 语言放最底下
-section("语言", y); y = y - SGAP
-;(function()
-  local opts = { { "zh", "ZH" }, { "en", "EN" } }
-  local btns = {}
-  local k
-  for k = 1, #opts do
-    local code, name = opts[k][1], opts[k][2]
-    btns[k] = { code = code, b = mkBtn(name, 14 + (k - 1) * 86, y - 8, 80, 28, function()
-      DB.lang = code
-      U.Save(true)
-      U.LangReloadTip(code)
-    end) }
-  end
-  widgets[#widgets + 1] = function()
-    local cur = U.CurLang()
-    local m
-    for m = 1, #btns do
-      local e = btns[m]
-      if e.code == cur then
-        e.b:SetBackdropColor(0.55, 0.44, 0.18, 1)
-        e.b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
-      else
-        e.b:SetBackdropColor(0.14, 0.13, 0.12, 0.95)
-        e.b:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
-      end
-    end
-  end
-end)()
+local bRBg = mkBtn("背景", 14, y - 8, 80, 30, function() DB.resBg = not DB.resBg; touch() end)
+local bRCb = mkBtn("仅战斗", 98, y - 8, 80, 30, function() DB.resCombatOnly = not DB.resCombatOnly; touch() end)
 y = y - ROW
-local PAGE3_H = -y + 70
+
+section("模块", y); y = y - SGAP
+
+local chips = {}
+local function chipRefresh()
+  local i
+  for i = 1, #chips do
+    local b = chips[i]
+    local on = DB[MODS[i].on] ~= false
+    if i == resSel then
+      b:SetBackdropColor(0.55, 0.44, 0.18, 1)
+      b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+    else
+      b:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
+      b:SetBackdropBorderColor(on and 0.25 or 0.4, on and 0.95 or 0.37, on and 0.45 or 0.33, 1)
+    end
+    b.lbl:SetText((on and "" or "|cff888888") .. L(MODS[i].label) .. "|r")
+  end
+end
+
+local i
+for i = 1, #MODS do
+  local idx = i
+  chips[i] = mkBtn(MODS[i].label, 14 + ((i - 1) % 4) * 84, y - 8, 80, 30, function()
+    resSel = idx
+    chipRefresh()
+    syn()
+  end)
+  if i % 4 == 0 then y = y - 32 end
+end
+y = y - 44
+
+-- 调节区四行：缩放 / 高度 / 宽度 / 透明度，右边竖排 上 / 文 / 下
+local yA = y
+
+local function rowLabel(txt, off)
+  local fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  fs:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, yA - off - 20)
+  fs:SetText(L(txt))
+  U.regI18n(function() fs:SetText(L(txt)) end)
+  reg(fs)
+  return fs
+end
+local function rowValue(off)
+  local fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  fs:SetPoint("TOPRIGHT", p, "TOPRIGHT", -182, yA - off - 20)
+  reg(fs)
+  return fs
+end
+local function rowStep(off, fnMinus, fnPlus)
+  mkBtn("-", 184, yA - off - 8, 36, 30, fnMinus)
+  mkBtn("+", 224, yA - off - 8, 36, 30, fnPlus)
+end
+
+-- 缩放
+rowLabel("缩放", 0)
+local vScale = rowValue(0)
+rowStep(0, function()
+  DB.resScale = math.max(0.6, math.floor((DB.resScale - 0.1) * 10 + 0.5) / 10); touch()
+end, function()
+  DB.resScale = math.min(1.6, math.floor((DB.resScale + 0.1) * 10 + 0.5) / 10); touch()
+end)
+
+-- 高度（文字高度，按选中的条）
+rowLabel("高度", 36)
+local vHeight = rowValue(36)
+rowStep(36, function()
+  local m = modSel()
+  DB.resH = DB.resH or {}
+  DB.resH[m.k] = math.max(4, (DB.resH[m.k] or 12) - 2); touch()
+end, function()
+  local m = modSel()
+  DB.resH = DB.resH or {}
+  DB.resH[m.k] = math.min(40, (DB.resH[m.k] or 12) + 2); touch()
+end)
+
+-- 宽度
+rowLabel("宽度", 72)
+local vWidth = rowValue(72)
+rowStep(72, function()
+  DB.resWidth = math.max(160, DB.resWidth - 20); touch()
+end, function()
+  DB.resWidth = math.min(420, DB.resWidth + 20); touch()
+end)
+
+-- 透明度
+rowLabel("透明度", 108)
+local vAlpha = rowValue(108)
+rowStep(108, function()
+  DB.resAlpha = math.max(0.3, math.floor((DB.resAlpha - 0.1) * 10 + 0.5) / 10); touch()
+end, function()
+  DB.resAlpha = math.min(1, math.floor((DB.resAlpha + 0.1) * 10 + 0.5) / 10); touch()
+end)
+
+-- 右边三个键：上（和缩放同排）/ 文（和宽度同排）/ 下（和透明度同排）
+local bOn = mkBtn("启", 266, yA - 8, 80, 30, function()
+  local m = modSel()
+  if DB[m.on] == nil then DB[m.on] = true end
+  DB[m.on] = not DB[m.on]
+  touch()
+end)
+local bTxt = mkBtn("文", 266, yA - 44, 80, 30, function()
+  local m = modSel()
+  DB.resTxt[m.k] = not DB.resTxt[m.k]
+  touch()
+end)
+local bUp = mkBtn("上", 266, yA - 80, 80, 30, function()
+  local m = modSel()
+  U.FixResData()
+  local o = DB.resOrder
+  local k
+  for k = 2, #o do
+    if o[k] == m.k then o[k], o[k - 1] = o[k - 1], o[k]; touch(); return end
+  end
+end)
+local bDn = mkBtn("下", 266, yA - 116, 80, 30, function()
+  local m = modSel()
+  U.FixResData()
+  local o = DB.resOrder
+  local k
+  for k = 1, #o - 1 do
+    if o[k] == m.k then o[k], o[k + 1] = o[k + 1], o[k]; touch(); return end
+  end
+end)
+
+y = yA - 144
+
+local function resRefresh()
+  chipRefresh()
+  local m = modSel()
+  setToggle(bOn, "启", DB[m.on] ~= false)
+  setToggle(bRBg, "背景", DB.resBg, "显", "隐")
+  setToggle(bRCb, "仅战斗", DB.resCombatOnly)
+  vScale:SetText(tostring(DB.resScale))
+  vHeight:SetText(tostring((DB.resH and DB.resH[m.k]) or 12))
+  vWidth:SetText(tostring(DB.resWidth) .. " px")
+  vAlpha:SetText(tostring(DB.resAlpha))
+  if DB.resTxt[m.k] then
+    bTxt:SetBackdropColor(0.55, 0.44, 0.18, 1)
+    bTxt:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+  else
+    bTxt:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
+    bTxt:SetBackdropBorderColor(0.4, 0.37, 0.33, 0.95)
+  end
+end
+U.resRefresh = resRefresh
+widgets[#widgets + 1] = resRefresh
+
+chipRefresh()
+return -y + 70
+end)()
+
 
 -- ===== 第 3 页:施法条 =====
+-- 整页包在一个函数里，避免主块再吃 200 个 local 的名额
+local PAGE4_H = (function()
 curTab = 3
-y = TOP
+local y = TOP
 
 section("施法条", y); y = y - SGAP
 
-local bRev = mkBtn("反转", 14, y - 8, 104, 30, function()
-  DB.castReverse = not DB.castReverse
-  touch()
-end)
-local bPrev = mkBtn("预览", 124, y - 8, 104, 30, function()
-  U.previewSelf = not U.previewSelf
-  U.UpdateCasts()
-  syn()   -- 立刻刷新按钮上的“中/关”字样
-end)
-local bLock = mkBtn("锁定", 234, y - 8, 104, 30, function()
-  DB.castLock = not DB.castLock
-  touch()
-end)
-y = y - ROW
-stepper(y, "宽度", "castW", 120, 520, 20, " px"); y = y - ROW
-stepper(y, "高度", "castH", 10, 40, 2, " px"); y = y - ROW
+local castSel = 1
+local castGroups = { {}, {} }
+local bCastSelf, bCastTgt, bRev
 
-section("目标施法条", y); y = y - SGAP
-local bTRev = mkBtn("目标反转", 14, y - 8, 104, 30, function()
-  DB.castTReverse = not DB.castTReverse
-  touch()
+local function castTabRefresh()
+  local k, g
+  local onPage = p:IsShown() and curTab == 3
+  for g = 1, 2 do
+    local show = onPage and (castSel == g)
+    for k = 1, #castGroups[g] do
+      local o = castGroups[g][k]
+      if o then
+        if show then o:Show() else o:Hide() end
+      end
+    end
+  end
+  local sel = { bCastSelf, bCastTgt }
+  for k = 1, 2 do
+    local bt = sel[k]
+    if bt then
+      if k == castSel then
+        bt:SetBackdropColor(0.55, 0.44, 0.18, 1)
+        bt:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+      else
+        bt:SetBackdropColor(0.14, 0.13, 0.12, 0.95)
+        bt:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
+      end
+    end
+  end
+end
+U.castTabRefresh = castTabRefresh
+
+-- 第一行：自己 / 目标 选择 + 预览（两条一起预览）
+bCastSelf = mkBtn("自己施法条", 14, y - 8, 104, 30, function()
+  castSel = 1
+  castTabRefresh()
+  syn()
 end)
-local bPrev2 = mkBtn("预览目标", 124, y - 8, 104, 30, function()
-  U.previewTarget = not U.previewTarget
+bCastTgt = mkBtn("目标施法条", 122, y - 8, 104, 30, function()
+  castSel = 2
+  castTabRefresh()
+  syn()
+end)
+local bPrev = mkBtn("预览", 230, y - 8, 80, 30, function()
+  local on = not (U.previewSelf and U.previewTarget)
+  U.previewSelf = on
+  U.previewTarget = on
   U.UpdateCasts()
   syn()
 end)
+widgets[#widgets + 1] = function()
+  setToggle(bPrev, "预览", U.previewSelf and U.previewTarget, "中", "")
+end
 y = y - ROW
-stepper(y, "目标宽度", "castTW", 120, 520, 20, " px"); y = y - ROW
-stepper(y, "目标高度", "castTH", 10, 40, 2, " px"); y = y - ROW
 
-local bCastReset = mkBtn("重置施法条位置", 14, y - 8, 170, 30, function()
+local yRows = y
+
+do
+  local n0 = #pages[curTab]
+  stepper(y, "宽度", "castW", 120, 520, 20, " px"); y = y - ROW
+  stepper(y, "高度", "castH", 10, 40, 2, " px"); y = y - ROW
+  local i
+  for i = n0 + 1, #pages[curTab] do castGroups[1][#castGroups[1] + 1] = pages[curTab][i] end
+end
+
+y = yRows
+
+do
+  local n0 = #pages[curTab]
+  stepper(y, "目标宽度", "castTW", 120, 520, 20, " px"); y = y - ROW
+  stepper(y, "目标高度", "castTH", 10, 40, 2, " px"); y = y - ROW
+  local i
+  for i = n0 + 1, #pages[curTab] do castGroups[2][#castGroups[2] + 1] = pages[curTab][i] end
+end
+
+-- 底行：重置位置 / 锁定 / 反转（反转跟当前选择）
+local bCastReset = mkBtn("重置位置", 14, y - 8, 104, 30, function()
   DB.castSelfAnchor = nil
   DB.castTargetAnchor = nil
   U.UpdateCasts()
 end)
+bRev = mkBtn("反转", 122, y - 8, 80, 30, function()
+  if castSel == 1 then
+    DB.castReverse = not DB.castReverse
+  else
+    DB.castTReverse = not DB.castTReverse
+  end
+  touch()
+end)
+widgets[#widgets + 1] = function()
+  setToggle(bRev, (castSel == 1) and "反转" or "目标反转",
+            (castSel == 1) and DB.castReverse or DB.castTReverse)
+end
 y = y - ROW - 6
 
-local PAGE4_H = -y + 70
-
-widgets[#widgets + 1] = function()
-  setToggle(bRev, "反转", DB.castReverse)
-  setToggle(bTRev, "目标反转", DB.castTReverse)
-  setToggle(bPrev, "预览", U.previewSelf, "中", "")
-  setToggle(bLock, "锁定", DB.castLock)
-  setToggle(bPrev2, "预览目标", U.previewTarget, "中", "")
-end
+castTabRefresh()
+return -y + 70
+end)()
 
 -- ===== 第 4 页:模块开关 =====
 curTab = 4
@@ -5615,8 +5826,49 @@ y = TOP
 
 section("模块开关", y); y = y - SGAP
 
+U.modBtns = {}
+function U.modPaint()
+  local i
+  for i = 1, #U.modBtns do
+    local e = U.modBtns[i]
+    local pick = U.MOD2TUNE[e.key]
+    local seli = DB.tuneSel or 1
+    local hit = pick and ((e.key == "modBar" and seli <= 4) or (e.key == "modCast" and (seli == 10 or seli == 11)) or seli == pick)
+    if U.tuneMode and curTab == 4 and hit then
+      e.b:SetBackdropColor(0.55, 0.44, 0.18, 1)
+      e.b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+    else
+      setToggle(e.b, e.label, DB[e.key] ~= false)
+      e.b:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
+    end
+  end
+end
+
+U.MOD2TUNE = {
+  modBar = 1, modRes = 6, modCast = 10,
+  classBar = 5, targetClass = 13, chatBar = 14, markOn = 15,
+  rlButton = 9, jumpOn = 7, targetOn = 8, cfgBtn = 12,
+}
+
 local function modBtn(label, key, x, w)
   local b = mkBtn(label, x, y - 8, w, 30, function()
+    if U.tuneMode and curTab == 4 and U.tuneSelect and U.MOD2TUNE[key] then
+      if key == "modBar" then
+        -- 重复点「动作条」在 1–4 条之间轮换
+        local cur = DB.tuneSel or 1
+        local nxt = 1
+        if cur >= 1 and cur <= 4 then nxt = (cur % 4) + 1 end
+        U.tuneSelect(nxt)
+      elseif key == "modCast" then
+        -- 「施法条」在自己条 / 目标条之间来回切
+        U.tuneSelect((DB.tuneSel or 1) == 10 and 11 or 10)
+      else
+        U.tuneSelect(U.MOD2TUNE[key])
+      end
+      syn()
+      return
+    end
+    if DB[key] == nil then DB[key] = true end   -- 默认开的字段，第一次点 = 关
     DB[key] = not DB[key]
     -- 老字段跟着同步，避免两个开关说法不一
     if key == "modCast" then DB.castOn = DB.modCast end
@@ -5626,32 +5878,36 @@ local function modBtn(label, key, x, w)
       if U.ApplyClassBar then pcall(U.ApplyClassBar) end
     end
     if key == "cfgBtn" then U.ApplyCfgBtn() end
+    if key == "targetClass" then U.UpdateTargetClass() end
+    if key == "markOn" and U.ApplyMarks then U.ApplyMarks() end
     U.Geo = true
     U.ApplyModules()
     touch()
   end)
-  widgets[#widgets + 1] = function()
-    setToggle(b, label, DB[key] ~= false)
-  end
+  U.modBtns[#U.modBtns + 1] = { b = b, label = label, key = key }
   return b
 end
 
--- 四列两行，网格和下面「微调」的四列（14/98/182/266，宽 76）对齐，
+-- 四列两行，网格和下面「微调」的四列（14/98/182/266，宽 80）对齐，
 -- 8 个开关刚好铺满，不再留中间空格
-local MW = 76
+local MW = 80
 local function modCell(label, key, col)
   return modBtn(label, key, 14 + (col - 1) * 84, MW)
 end
 modCell("动作条", "modBar", 1)
 modCell("资源条", "modRes", 2)
 modCell("施法条", "modCast", 3)
-modCell("辅助按钮", "modUtil", 4)
+modCell("职业栏", "classBar", 4)
 y = y - ROW
-modCell("职业栏", "classBar", 1)
-modCell("配置按钮", "cfgBtn", 2)
-modCell("聊天按钮", "chatBar", 3)
-if DB.rlButton == nil then DB.rlButton = false end
-modCell("RL 按钮", "rlButton", 4)
+modCell("职业标", "targetClass", 1)
+modCell("聊天栏", "chatBar", 2)
+modCell("标记栏", "markOn", 3)
+modCell("配置按钮", "cfgBtn", 4)
+y = y - ROW
+modCell("重载", "rlButton", 1)
+modCell("跳跃", "jumpOn", 2)
+modCell("目标", "targetOn", 3)
+widgets[#widgets + 1] = U.modPaint
 y = y - ROW
 
 -- 微调：先选组件，再用方向键一点一点挪
@@ -5664,11 +5920,12 @@ U.NUDGE = {
   { "第4条", "AIbarExtra4", "bar4Anchor" },
   { "职业栏", "AIbarClass", "classAnchor" },
   { "资源条", "AIbarRes", "resAnchor" },
-  { "跳", "AIbarUtiljump", "jumpAnchor" },
-  { "目", "AIbarUtiltarget", "targetAnchor" },
-  { "RL", "AIbarRL", "rlAnchor" },
+  { "跳跃", "AIbarUtiljump", "jumpAnchor" },
+  { "目标", "AIbarUtiltarget", "targetAnchor" },
+  { "重载", "AIbarRL", "rlAnchor" },
   { "自己条", "AIbarCastSelf", "castSelfAnchor" },
   { "目标条", "AIbarCastTarget", "castTargetAnchor" },
+  { "配置", "AiBarCfgBtn", "cfgAnchor" },
 }
 
 
@@ -5686,65 +5943,450 @@ function U.DoNudge(dx, dy)
   U.Geo = true
 end
 
-U.nudgeBtns = {}
-local nvi
-for nvi = 1, #U.NUDGE do
-  local b = mkBtn(U.NUDGE[nvi][1], 14 + ((nvi - 1) % 4) * 84, y - 8, 76, 28, function()
-    DB.nudgeSel = nvi
-    syn()
-  end)
-  U.nudgeBtns[nvi] = b
-  if nvi % 4 == 0 then y = y - 32 end
-end
-y = y - 32
+;(function()
+-- 组件（U.NUDGE）以外再加三个：职业标 / 聊天按钮 / 标记，走 U.MicroNudge
+local COMP = #U.NUDGE
+local MICRO = { { "tc", "职业标" }, { "chat", "聊天按钮" }, { "mark", "标记" } }
+local TOTAL = COMP + #MICRO
+local CLASS = 5   -- U.NUDGE 里的「职业栏」
+local JUMP, TARGET = 7, 8   -- 「跳跃」「目标」也能在这里调大小
 
-widgets[#widgets + 1] = function()
-  local k
-  for k = 1, #U.nudgeBtns do
-    local b = U.nudgeBtns[k]
-    if (DB.nudgeSel or 1) == k then
-      b:SetBackdropColor(0.55, 0.44, 0.18, 1)
-      b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+local function sel()
+  local i = DB.tuneSel or 1
+  if i < 1 or i > TOTAL then i = 1 end
+  return i
+end
+local function isMicro(i) return i > COMP end
+local function nameOf(i)
+  if i > COMP then return MICRO[i - COMP][2] end
+  return U.NUDGE[i][1]
+end
+local function applySel(i)
+  DB.tuneSel = i
+  if i > COMP then U.micro = MICRO[i - COMP][1] else DB.nudgeSel = i end
+end
+local function frameOf(i)
+  if i > COMP then
+    local key = MICRO[i - COMP][1]
+    if key == "tc" then
+      -- 职业标是挂在目标头像上的小徽标，没目标时还没建出来：
+      -- 退一步用目标框本体，至少能先选中它
+      local fr = getglobal("AIbarTargetClass")
+      if fr and fr:IsShown() then return fr end
+      return getglobal("TargetFrame")
+    end
+    if key == "chat" then return getglobal("AIbarChatBar") end
+    return getglobal("AIbarMarks")
+  end
+  return getglobal(U.NUDGE[i][2])
+end
+
+U.tuneMode = false
+
+local sizeBtns = {}
+local tuneExtras = {}
+local tags = {}
+local ctr, valTxt, modeBtn, banner, bannerB, bannerC, bannerBar
+local catch = {}
+
+-- 缩放：职业栏 / 职业标 / 聊天 / 标记 各走各的字段，按钮只在选中它们时出现
+local function scaleStep(plus)
+  local i = sel()
+  local d = plus and 0.1 or -0.1
+  if i == CLASS then
+    DB.classScale = math.max(0.6, math.min(2.4, math.floor(((DB.classScale or 1) + d) * 10 + 0.5) / 10))
+    touch()
+  elseif i == JUMP or i == TARGET then
+    local key = (i == JUMP) and "jumpScale" or "targetScale"
+    DB[key] = math.max(0.6, math.min(2.4, math.floor(((DB[key] or 1) + d) * 10 + 0.5) / 10))
+    touch()
+  elseif isMicro(i) then
+    local key = MICRO[i - COMP][1]
+    if key == "mark" then
+      DB.markScale = math.min(2.4, math.max(0.6, (DB.markScale or 1) + d))
+      if U.ApplyMarks then U.ApplyMarks() end
+    elseif key == "chat" then
+      DB.chatScale = math.min(2.2, math.max(0.6, (DB.chatScale or 1) + d))
+      U.ApplyChatBar()
     else
-      b:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
-      b:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
+      -- 以默认 26 为基准：往下 2 级、往上 5 级（每级 2px）
+      local base = 26
+      DB.tcSize = math.min(base + 10, math.max(base - 4, (DB.tcSize or base) + (plus and 2 or -2)))
+      U.UpdateTargetClass()
+    end
+    touch()
+  end
+end
+local function microShow()
+  local t = U.MicroTarget()
+  if t == "mark" then
+    DB.markOn = not (DB.markOn ~= false)
+    if U.ApplyMarks then U.ApplyMarks() end
+  elseif t == "chat" then
+    DB.chatBar = not (DB.chatBar ~= false)
+  else
+    DB.targetClass = not DB.targetClass
+    U.UpdateTargetClass()
+  end
+  touch()
+end
+
+-- 点屏幕上的组件来选中：每个对象盖一个透明按钮，只在微调模式里出现
+local function ensureCatch()
+  if catch[1] then return end
+  local i
+  for i = 1, TOTAL do
+    local idx = i
+    local c = CreateFrame("Button", "AIbarTuneCatch" .. i, UIParent)
+    if c.SetFrameStrata then c:SetFrameStrata("HIGH") end
+    c:SetBackdrop({
+      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      tile = true, tileSize = 16, edgeSize = 8,
+      insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+    c:SetBackdropBorderColor(1, 0.86, 0.20, 0.45)
+    if c.SetFrameLevel then c:SetFrameLevel(200 + i) end
+    c:SetScript("OnClick", function()
+      applySel(idx)
+      syn()
+    end)
+    catch[i] = c
+
+    -- 每个对象一个小名牌
+    local t = CreateFrame("Frame", "AIbarTuneName" .. i, UIParent)
+    if t.SetFrameStrata then t:SetFrameStrata("TOOLTIP") end
+    if t.SetFrameLevel then t:SetFrameLevel(400 + i) end
+    t:SetBackdrop({
+      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+      tile = true, tileSize = 16,
+      insets = { left = 4, right = 4, top = 2, bottom = 2 },
+    })
+    t.txt = t:CreateFontString(nil, "OVERLAY")
+    t.txt:SetPoint("CENTER", t, "CENTER", 0, 0)
+    t:Hide()
+    tags[i] = t
+  end
+end
+
+local catchOn = false
+local function placeCatch()
+  local on = U.tuneMode and p:IsShown() and curTab == 4
+  -- 没开过微调模式就不建；已经全收起时也不再空转 15 次
+  if not catch[1] then
+    if not on then catchOn = false; return end
+    ensureCatch()
+  end
+  if not on and not catchOn then return end
+  catchOn = on
+  local i
+  for i = 1, TOTAL do
+    local c = catch[i]
+    local l, b, w, h
+    if on then
+      l, b, w, h = U.TuneRect(frameOf(i))
+    end
+    if l then
+      -- 稍微放大热区，20 多像素的小徽标也点得到
+      c:ClearAllPoints()
+      c:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 4, b - 4)
+      c:SetWidth(w + 8)
+      c:SetHeight(h + 8)
+      c:Show()
+    else
+      c:Hide()
+    end
+
+    local tag = tags[i]
+    if tag then
+      if l then
+        local sel = (i == (DB.tuneSel or 1))
+
+        -- 职业标是个小徽标；没有徽标时会退回整块目标框，
+        -- 名牌不能按目标框大小算，按名义尺寸 26 缩在右上角
+        local tl, tb, tw, th = l, b, w, h
+        if i == COMP + 1 then
+          local bd = getglobal("AIbarTargetClass")
+          if not (bd and bd:IsShown()) then
+            local sz = 26
+            tl = l + w - sz
+            tb = b + h - sz
+            tw, th = sz, sz
+          end
+        end
+        local vert = th > tw * 1.4
+
+        -- 先按 UTF-8 拆字，字号要保证整串塞得进框体
+        local txt = L(nameOf(i))
+        local chars, k = {}, 1
+        local n = #txt
+        while k <= n do
+          local c = string.byte(txt, k)
+          local step = 1
+          if c >= 240 then step = 4 elseif c >= 224 then step = 3 elseif c >= 192 then step = 2 end
+          chars[#chars + 1] = string.sub(txt, k, k + step - 1)
+          k = k + step
+        end
+        -- 职业标 / 跳跃 / 目标 这些都只显示一个字，字号能放大
+        if (i == COMP + 1 or i == JUMP or i == TARGET) and #chars > 1 then
+          local ch = (i == COMP + 1) and chars[#chars] or chars[1]
+          chars = { ch }
+          txt = ch
+        end
+        local cnt = #chars
+        if cnt < 1 then cnt = 1 end
+
+        -- 基础字号跟框体走，再按“整串要放得下”收紧
+        local base = vert and (tw * 0.62) or (th * 0.60)
+        local fs = math.min(48, math.max(10, base))
+        if sel then fs = fs + 3 end
+        if vert then
+          fs = math.min(fs, (th - 6) / cnt, tw - 4)
+        else
+          fs = math.min(fs, (tw - 6) / cnt, th - 4)
+        end
+        fs = math.max(8, math.floor(fs + 0.5))
+
+        local bf = GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()
+        if bf then tag.txt:SetFont(bf, fs, "OUTLINE") end
+        tag.txt:SetText(vert and table.concat(chars, "\n") or txt)
+
+        if sel then
+          tag.txt:SetTextColor(1, 0.86, 0.25)
+          tag:SetBackdropColor(0.03, 0.03, 0.04, 0.72)
+        else
+          tag.txt:SetTextColor(1, 0.95, 0.80)
+          tag:SetBackdropColor(0.03, 0.03, 0.04, 0.42)
+        end
+
+        tag:ClearAllPoints()
+        tag:SetPoint("CENTER", UIParent, "BOTTOMLEFT", tl + tw / 2, tb + th / 2)
+        if vert then
+          tag:SetWidth(math.min(tw, fs + 10))
+          tag:SetHeight(math.min(th, cnt * (fs + 2) + 6))
+        else
+          tag:SetWidth(math.min(tw, math.max(24, (tag.txt:GetStringWidth() or (fs * cnt)) + 8)))
+          tag:SetHeight(math.min(th, fs + 8))
+        end
+        tag:Show()
+      else
+        tag:Hide()
+      end
     end
   end
 end
 
-mkBtn("←", 14, y - 8, 64, 30, function() U.DoNudge(-5, 0) end)
-mkBtn("→", 84, y - 8, 64, 30, function() U.DoNudge(5, 0) end)
-mkBtn("↑", 154, y - 8, 64, 30, function() U.DoNudge(0, 5) end)
-mkBtn("↓", 224, y - 8, 64, 30, function() U.DoNudge(0, -5) end)
-y = y - ROW
+function refresh()
+  local i = sel()
+  applySel(i)
+  if U.tuneMode then ensureCatch() end
+  if ctr then ctr:SetText("|cffffe08a" .. L(nameOf(i)) .. "|r") end
+  local micro = isMicro(i)
+  local isClass = (i == CLASS)
+  local k
+  local onPage = U.tuneMode and p:IsShown() and curTab == 4
+  for k = 1, #sizeBtns do
+    -- 职业栏只要 缩小/放大；职业标那三个多一个「显示」
+    local canSize = micro or isClass or i == JUMP or i == TARGET
+    local show = onPage and canSize and (k <= 2 or micro)
+    if show then sizeBtns[k]:Show() else sizeBtns[k]:Hide() end
+  end
+  local active = U.tuneMode and p:IsShown() and curTab == 4
+  local curFr = frameOf(i)
+  local k2
+  for k2 = 1, #tuneExtras do
+    local o = tuneExtras[k2]
+    -- 缩放键有自己的显示规则（要看选中的对象），这里不统一开关
+    if o and o ~= sizeBtns[1] and o ~= sizeBtns[2] and o ~= sizeBtns[3] then
+      if active then o:Show() else o:Hide() end
+    end
+  end
+  if U.page4H and curTab == 4 and p.SetHeight then
+    p:SetHeight(active and U.page4H or U.page4Compact)
+  end
+  if active then U.TuneHighlight(curFr) else U.TuneHide() end
+  if banner and bannerBar then
+    if active then
+      banner:SetText(L("微调模式"))
+      bannerB:SetText(L("点屏幕上的组件选中"))
+      bannerC:SetText(L("当前：") .. L(nameOf(i)))
+      bannerBar:Show()
+    else
+      bannerBar:Hide()
+    end
+  end
+  placeCatch()
+  if valTxt then
+    if i == JUMP or i == TARGET then
+      valTxt:SetText(L(nameOf(i)) .. "  " .. L("大小") .. " " .. string.format("%.1f", DB[(i == JUMP) and "jumpScale" or "targetScale"] or 1))
+    elseif isClass then
+      valTxt:SetText(L("职业栏大小") .. "  " .. string.format("%.1f", DB.classScale or 1))
+    elseif not micro then
+      valTxt:SetText(L("方向键每次移动") .. " " .. tostring(U.tuneStep or 5) .. " px")
+    else
+      local key = MICRO[i - COMP][1]
+      local tx, ty
+      if key == "tc" then tx, ty = DB.tcX or 0, DB.tcY or 0
+      elseif key == "chat" then tx, ty = DB.chatX or 0, DB.chatY or 0
+      else tx, ty = DB.markOffX or 0, DB.markOffY or 0 end
+      valTxt:SetText("X " .. tostring(tx) .. "    Y " .. tostring(ty))
+    end
+  end
+end
+U.tuneRefresh = refresh
 
-section("辅助", y); y = y - SGAP
--- 跳跃 / 目标 平分整行；各自的大小按钮排在它们正下方
-local bJump = mkBtn("跳跃", 14, y - 8, 162, 30, function() DB.jumpOn = not DB.jumpOn; touch() end)
-local bTgt = mkBtn("目标", 180, y - 8, 162, 30, function() DB.targetOn = not DB.targetOn; touch() end)
-y = y - ROW
-mkBtn("跳小", 14, y - 6, 78, 28, function() DB.jumpScale = math.max(0.6, (DB.jumpScale or 1) - 0.1); touch() end)
-mkBtn("跳大", 96, y - 6, 78, 28, function() DB.jumpScale = math.min(2.4, (DB.jumpScale or 1) + 0.1); touch() end)
-mkBtn("目小", 180, y - 6, 78, 28, function() DB.targetScale = math.max(0.6, (DB.targetScale or 1) - 0.1); touch() end)
-mkBtn("目大", 262, y - 6, 78, 28, function() DB.targetScale = math.min(2.4, (DB.targetScale or 1) + 0.1); touch() end)
-y = y - ROW
-widgets[#widgets + 1] = function()
-  setToggle(bJump, "跳跃", DB.jumpOn)
-  setToggle(bTgt, "目标", DB.targetOn)
+-- 供面板里的模块键调用：选中某个对象
+function U.tuneSelect(idx)
+  if not idx then return end
+  applySel(idx)
+  if U.modPaint then pcall(U.modPaint) end
+  if U.tuneRefresh then pcall(U.tuneRefresh) end
 end
 
+local function step(dx, dy)
+  local i = sel()
+  local d = U.tuneStep or 5
+  if isMicro(i) then U.MicroNudge(dx * d, dy * d) else U.DoNudge(dx * d, dy * d) end
+  U.Geo = true
+  touch()
+  refresh()
+end
+
+-- 解锁移动（原「动作条」页）+ 微调模式
+local bMove = mkBtn("解锁移动", 14, y - 8, 104, 30, function()
+  local on = not DB.move
+  U.moveArmed = on and true or false
+  U.SetMovable(on)
+  -- 解锁移动统一控制资源条 / 施法条能不能拖
+  if U.ApplyRes then pcall(U.ApplyRes) end
+  if U.UpdateCasts then pcall(U.UpdateCasts) end
+  touch()
+end)
+widgets[#widgets + 1] = function()
+  setToggle(bMove, "解锁移动", DB.move)
+end
+modeBtn = mkBtn("微调模式", 122, y - 8, 104, 30, function()
+  U.tuneMode = not U.tuneMode
+  syn()     -- 让按钮边框跟着亮/灭，别一直绿
+end)
+widgets[#widgets + 1] = function()
+  setToggle(modeBtn, "微调模式", U.tuneMode)
+end
+y = y - ROW
+
+-- 屏幕上方中间的大字提示（微调模式开着时显示）
+-- 面板本身占着屏幕中间，压到正中会盖住十字格，所以放在顶部中间的空白带
+bannerBar = CreateFrame("Frame", "AIbarTuneBannerBar", UIParent)
+if bannerBar.SetFrameStrata then bannerBar:SetFrameStrata("TOOLTIP") end
+bannerBar:SetWidth(900)
+bannerBar:SetHeight(156)
+bannerBar:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+bannerBar:Hide()
+-- 三行各建一个 FontString，锚点都居中，保证每行都居中
+banner = bannerBar:CreateFontString(nil, "OVERLAY")
+banner:SetPoint("CENTER", bannerBar, "CENTER", 0, 46)
+bannerB = bannerBar:CreateFontString(nil, "OVERLAY")
+bannerB:SetPoint("CENTER", bannerBar, "CENTER", 0, 0)
+bannerC = bannerBar:CreateFontString(nil, "OVERLAY")
+bannerC:SetPoint("CENTER", bannerBar, "CENTER", 0, -46)
+do
+  local bf = GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()
+  local bs = { banner, bannerB, bannerC }
+  local k
+  for k = 1, 3 do
+    local t = bs[k]
+    if bf and t.SetFont then t:SetFont(bf, 40, "OUTLINE") end
+    t:SetTextColor(1, 0.86, 0.25, 0.55)
+    t:SetText("")
+  end
+end
+U.tuneBanner = bannerBar
+
+
+
+-- 十字格 3×3：四角是步进（5/10/20/40），四边是方向键，中间显示当前对象
+U.tuneStep = U.tuneStep or 5
+local STEPS = { 5, 10, 20, 40 }
+local stepBtns = {}
+local function stepCell(x, yy, val)
+  local b = mkBtn(tostring(val), x, yy, 74, 30, function()
+    U.tuneStep = val
+    syn()
+  end)
+  tuneExtras[#tuneExtras + 1] = b
+  stepBtns[#stepBtns + 1] = { v = val, b = b }
+end
+
+local y0 = y
+
+stepCell(65, y0 - 8, 5)
+tuneExtras[#tuneExtras + 1] = mkBtn("↑", 143, y0 - 8, 74, 30, function() step(0, 1) end)
+stepCell(221, y0 - 8, 10)
+
+tuneExtras[#tuneExtras + 1] = mkBtn("←", 65, y0 - 40, 74, 30, function() step(-1, 0) end)
+ctr = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+ctr:SetPoint("TOPLEFT", p, "TOPLEFT", 143, y0 - 40)
+ctr:SetWidth(74); ctr:SetHeight(30)
+if ctr.SetJustifyH then ctr:SetJustifyH("CENTER") end
+if ctr.SetJustifyV then ctr:SetJustifyV("MIDDLE") end
+reg(ctr)
+tuneExtras[#tuneExtras + 1] = ctr
+tuneExtras[#tuneExtras + 1] = mkBtn("→", 221, y0 - 40, 74, 30, function() step(1, 0) end)
+
+stepCell(65, y0 - 72, 20)
+tuneExtras[#tuneExtras + 1] = mkBtn("↓", 143, y0 - 72, 74, 30, function() step(0, -1) end)
+stepCell(221, y0 - 72, 40)
+
+y = y0 - 96
+
+widgets[#widgets + 1] = function()
+  local k
+  for k = 1, #stepBtns do
+    local e = stepBtns[k]
+    if e.v == (U.tuneStep or 5) then
+      e.b:SetBackdropColor(0.55, 0.44, 0.18, 1)
+      e.b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+    else
+      e.b:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
+      e.b:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
+    end
+  end
+end
+
+valTxt = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+valTxt:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 20)
+reg(valTxt)
+tuneExtras[#tuneExtras + 1] = valTxt
+y = y - 30
+
+-- 只有职业栏/职业标/聊天/标记用得到，选其它组件时隐藏
+sizeBtns[1] = mkBtn("缩小", 14, y - 8, 80, 30, function() scaleStep(false); refresh() end)
+sizeBtns[2] = mkBtn("放大", 98, y - 8, 80, 30, function() scaleStep(true); refresh() end)
+sizeBtns[3] = mkBtn("显示", 182, y - 8, 80, 30, function() microShow(); refresh() end)
+tuneExtras[#tuneExtras + 1] = sizeBtns[1]
+tuneExtras[#tuneExtras + 1] = sizeBtns[2]
+tuneExtras[#tuneExtras + 1] = sizeBtns[3]
+y = y - ROW
+
+widgets[#widgets + 1] = refresh
+refresh()
+end)()
+
+
+
 local PAGE5_H = -y + 70
+U.page4H = PAGE5_H
+U.page4Compact = PAGE5_H - 162   -- 关掉微调模式时少掉十字格/数值/缩放键
 
 -- ===== 选项卡(无关闭按钮) =====
-local TABS = { "动作条", "资源条", "施法条", "模块", "其他" }
-local TAB_H = { PAGE1_H, PAGE2_H, PAGE4_H, PAGE5_H, PAGE3_H }
+local TABS = { "动作条", "资源条", "施法条", "模块" }
+local TAB_H = { PAGE1_H, PAGE2_H, PAGE4_H, PAGE5_H }
 
 local function switchTab(i)
   -- 预览不随切页关闭，只能手动关
   curTab = i
   if p.SetHeight then p:SetHeight(TAB_H[i] or 560) end
   local n, k
-  for n = 1, 5 do
+  for n = 1, 4 do
     local list = pages[n]
     for k = 1, #list do
       local o = list[k]
@@ -5758,7 +6400,10 @@ local function switchTab(i)
   if U.bReset then
     if i == 1 then U.bReset:Show() else U.bReset:Hide() end
   end
-  for n = 1, 5 do
+  if U.tuneRefresh then pcall(U.tuneRefresh) end
+  if U.castTabRefresh then pcall(U.castTabRefresh) end
+  if U.resRefresh then pcall(U.resRefresh) end
+  for n = 1, 4 do
     local tb = tabBtns[n]
     if tb then
       if n == i then tb:SetBackdropColor(0.32, 0.27, 0.15, 0.98)
@@ -5768,8 +6413,8 @@ local function switchTab(i)
 end
 
 local ti
-for ti = 1, 5 do
-  local b = mkBtn(TABS[ti], 14 + (ti - 1) * 67, -46, 62, 32, function()
+for ti = 1, 4 do
+  local b = mkBtn(TABS[ti], 14 + (ti - 1) * 84, -46, 80, 32, function()
     switchTab(ti)
   end, true)
   tabBtns[ti] = b
@@ -5782,7 +6427,7 @@ local function doResetLayout()
   DB.castTargetAnchor = nil
   U.ApplyDefaultLayout()
   U.Geo = true
-  U.cfgOffX, U.cfgOffY, U.cfgPlaced = nil, nil, nil
+  U.cfgOffX, U.cfgOffY, U.cfgPlaced, DB.cfgAnchor = nil, nil, nil, nil
   U.ApplyCfgBtn()
   U.ApplyUtil()
   U.ApplyClassBar()
@@ -5816,12 +6461,16 @@ function U.FirstInstallLayout()
   DB.castW, DB.castH = 240, 18
   DB.castTW, DB.castTH = 240, 18
   DB.resScale, DB.resWidth = 1, 200
-  DB.cfgScale = 1.3
+  DB.cfgScale = math.min(1.4, (DEV_S or 1) * (U.TouchMode and 1.15 or 1.0))
   DB.tcSize = 26
   DB.chatScale = 1
   DB.chatHide = nil   -- 首次安装：所有聊天频道按钮恢复显示
-  if AIbarConfig then AIbarConfig:SetScale(DB.cfgScale) end
-  U.cfgOffX, U.cfgOffY, U.cfgPlaced = nil, nil, nil
+  if type(applyPanelScale) == "function" then applyPanelScale(DB.cfgScale)
+  elseif AIbarConfig then AIbarConfig:SetScale(DB.cfgScale) end
+  if U.cfgScaleLabel and U.cfgScaleLabel.SetText then
+    U.cfgScaleLabel:SetText(string.format("%.1f", DB.cfgScale or 1))
+  end
+  U.cfgOffX, U.cfgOffY, U.cfgPlaced, DB.cfgAnchor = nil, nil, nil, nil
   U.ApplyCfgBtn()
   U.ApplyDefaultLayout()
   U.ApplyMarks()
@@ -5850,8 +6499,9 @@ bReset = mkBtn("重置位置", 0, 0, 104, 30, function()
 end, true)
 U.bReset = bReset
 -- 放到「锁定技能」同一行右边
+bReset:SetWidth(80)
 bReset:ClearAllPoints()
-bReset:SetPoint("TOPLEFT", bLockSkill, "TOPLEFT", 110, 0)
+bReset:SetPoint("TOPLEFT", bLockSkill, "TOPLEFT", 84, 0)
 -- 3 秒没点第二次就把按钮文字改回去
 p:SetScript("OnUpdate", function()
   if U.resetArm and (U.now or 0) > U.resetUntil then
@@ -5862,7 +6512,7 @@ end)
 
 U.firstArm = 0
 local bFirst
-bFirst = mkBtn("首次安装", 0, 0, 140, 34, function()
+bFirst = mkBtn("首次安装", 0, 0, 104, 34, function()
   if not U.firstArm or (U.now or 0) > (U.firstUntil or 0) then
     U.firstArm = true
     U.firstUntil = (U.now or 0) + 3
@@ -5883,22 +6533,29 @@ p:SetScript("OnUpdate", function()
   end
 end)
 
-local bClose = mkBtn("关闭", 0, 0, 150, 34, function() p:Hide() end, true)
+local bClose = mkBtn("关闭", 0, 0, 128, 34, function() p:Hide() end, true)
 bClose:ClearAllPoints()
 bClose:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -14, 12)
 
 switchTab(1)
 p:SetScript("OnShow", function()
+  if U.UpdateMoveGhosts then pcall(U.UpdateMoveGhosts) end
   syn()
   switchTab(curTab or 1)
 end)
 p:SetScript("OnHide", function()
+  if U.Save then U.Save(true) end
+  -- 关面板就退出微调模式，否则下次打开时模块键只会“选中”不能开关
+  U.tuneMode = false
+  if U.UpdateMoveGhosts then pcall(U.UpdateMoveGhosts) end
+  if U.modPaint then pcall(U.modPaint) end
   -- 预览保持开着（手动关）
+  if U.TuneRefresh then pcall(U.TuneRefresh) end
+  if U.TuneHide then U.TuneHide() end
 end)
 
 
 SLASH_EVALBARCFG1 = "/ab"
-
 SlashCmdList["EVALBARCFG"] = function()
   if p:IsShown() then
     p:Hide()
