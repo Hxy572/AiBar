@@ -7233,9 +7233,9 @@ end
 
 local y0 = y
 
-stepCell(22, y0 - 4, 5)
+stepCell(2, y0 - 2, 5)
 tuneExtras[#tuneExtras + 1] = mkBtn("↑", 143, y0 - 20, 74, 30, function() step(0, 1) end)
-stepCell(264, y0 - 4, 10)
+stepCell(284, y0 - 2, 10)
 
 tuneExtras[#tuneExtras + 1] = mkBtn("←", 65, y0 - 52, 74, 30, function() step(-1, 0) end)
 ctr = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -7247,9 +7247,9 @@ reg(ctr)
 tuneExtras[#tuneExtras + 1] = ctr
 tuneExtras[#tuneExtras + 1] = mkBtn("→", 221, y0 - 52, 74, 30, function() step(1, 0) end)
 
-stepCell(22, y0 - 84, 20)
+stepCell(2, y0 - 92, 20)
 tuneExtras[#tuneExtras + 1] = mkBtn("↓", 143, y0 - 84, 74, 30, function() step(0, -1) end)
-stepCell(264, y0 - 84, 40)
+stepCell(284, y0 - 92, 40)
 
 y = y0 - 96
 
