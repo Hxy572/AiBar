@@ -5029,24 +5029,26 @@ SlashCmdList["EVALBARCMD"] = function(msg)
   msg = string.gsub(msg, "^%s*(.-)%s*$", "%1")
   if msg == "skin" then DB.skin = not DB.skin
   elseif msg == "rt" then
-    if type(ReloadUI) ~= "function" then
-      if DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("|cffff6666客户端不支持自动重载，无法安全重置；请删掉 WTF 里的 AIbar 存档|r")
-      end
-      return
-    end
+    -- 彻底重置：清空存档 → 从默认表重建 → 立即套用，不依赖 ReloadUI
     local k
     for k in pairs(DB) do DB[k] = nil end
     local dc = _G.AIbarDBC
     if type(dc) == "table" then
       for k in pairs(dc) do dc[k] = nil end
     end
-    pcall(SaveVariables, "AIbarDB")
-    pcall(SaveVariables, "AIbarDBC")
-    pcall(SaveVariables)
-    DB.__reset = true
-    pcall(SaveVariables, "AIbarDB")
-    pcall(ReloadUI)
+    if type(D) == "table" then
+      for k, v in pairs(D) do
+        if type(v) == "table" and U.CopyTable then DB[k] = U.CopyTable(v) else DB[k] = v end
+      end
+    end
+    -- 按首次安装重排布局与模块
+    if U.FirstInstallLayout then pcall(U.FirstInstallLayout) end
+    if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
+    if U.SyncPanel then pcall(U.SyncPanel) end
+    if U.Save then pcall(U.Save, true) end
+    if DEFAULT_CHAT_FRAME then
+      DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认设置|r（语言等设置需要 /reload 才生效）")
+    end
     return
   elseif msg == "sort" then U.BagSortStart(); return
   elseif msg == "sortdbg" then
