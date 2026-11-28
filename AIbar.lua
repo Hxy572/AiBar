@@ -16,7 +16,7 @@ AIbarDB = AIbarDB or {}
 AIbarDBC = AIbarDBC or {}
 local DB = AIbarDB
 local D = { cols = 6, icon = 72, gap = 8, skin = false,
-            move = true, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
+            move = false, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
             jumpOn = true, targetOn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
             resOn = true, resScale = 1, resWidth = 200, resBg = true, resCombatOnly = false, resAlpha = 1, 
             resOrder = { "power", "combo", "self", "target", "pet", "shard" },
@@ -103,7 +103,7 @@ local LOC = {
     ["AiBar 配置"] = "AiBar Config",
     ["左右"] = "X", ["上下"] = "Y",
     ["首次安装"] = "Install", ["清"] = "CLR", ["就位"] = "RDY",
-    ["倒计时"] = "CD", ["再次确认"] = "Again",
+    ["倒计时"] = "CD", ["再次确认"] = "Again", ["确认"] = "Confirm",
     ["聊天按钮开关"] = "Chat buttons", ["设"] = "Cfg",
     ["说"] = "S", ["喊"] = "Y", ["会"] = "G", ["队"] = "P", ["团"] = "R",
     ["骰"] = "ROLL",
@@ -3401,6 +3401,7 @@ rl:SetBackdropBorderColor(0.55, 0.35, 0.30, 1)
 local rlTxt = rl:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 rlTxt:SetPoint("CENTER", rl, "CENTER")
 rlTxt:SetText("|cffffdddd" .. U.L("重载") .. "|r")
+U.rlTxt = rlTxt
 if DB.rlAnchor then
   rl:SetPoint(DB.rlAnchor[1], UIParent, DB.rlAnchor[2], DB.rlAnchor[3], DB.rlAnchor[4])
 else
@@ -3421,7 +3422,15 @@ end
 U.MakeDraggable(rl, rl, {
   drop = function(pt, relf, rp, x, y) DB.rlAnchor = { pt, rp, x, y } end,
   onClick = function()
-    -- 重载界面时客户端会把插件存档写进文件，这是最可靠的落盘时机
+    -- 两次确认：第一次点变成“确认”，3 秒内再点才真的重载
+    if not U.rlArm or (U.now or 0) > (U.rlUntil or 0) then
+      U.rlArm = true
+      U.rlUntil = (U.now or 0) + 3
+      if U.rlTxt then U.rlTxt:SetText("|cffffdddd" .. U.L("确认") .. "|r") end
+      return
+    end
+    U.rlArm = nil
+    if U.rlTxt then U.rlTxt:SetText("|cffffdddd" .. U.L("重载") .. "|r") end
     if U.Save then U.Save(true) end
     if type(ReloadUI) == "function" then ReloadUI() end
   end,
@@ -3824,6 +3833,10 @@ ticker:SetScript("OnUpdate", function()
   local dt = arg1 or 0
   if dt > 1 then dt = dt / 1000 end
   U.now = (U.now or 0) + dt
+  if U.rlArm and (U.now or 0) > (U.rlUntil or 0) then
+    U.rlArm = nil
+    if U.rlTxt then U.rlTxt:SetText("|cffffdddd" .. U.L("重载") .. "|r") end
+  end
   if U.saveDue and U.now >= U.saveDue then
     U.saveDue = nil
     U.Save(true)
@@ -4064,12 +4077,20 @@ do
   local f = CreateFrame("Frame", "AIbarPull", UIParent)
   f:SetWidth(360)
   f:SetHeight(420)
-  f:SetPoint("CENTER", UIParent, "CENTER", 0, 110)
+  -- 放在屏幕中上方的空档里，并压低透明度，避免开怪倒计时糊住视野
+  do
+    local _, vh = U.VisibleRect()
+    if not vh or vh <= 0 then vh = 768 end
+    local py = math.min(math.floor(vh * 0.30), math.floor(vh / 2 - 170))
+    if py < 20 then py = 20 end
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, py)
+  end
+  if f.SetAlpha then f:SetAlpha(0.55) end
   f:SetFrameStrata("TOOLTIP")
   local t = f:CreateTexture(nil, "ARTWORK")
   t:SetPoint("CENTER", f, "CENTER", 0, 0)
-  t:SetWidth(240)
-  t:SetHeight(300)
+  t:SetWidth(168)    -- 原 240，缩小 30%
+  t:SetHeight(210)   -- 原 300
   f:Hide()
   U.pullF, U.pullTex = f, t
   local function pullShow(n)
@@ -4576,7 +4597,8 @@ loader:SetScript("OnEvent", function()
     rl:SetPoint(DB.rlAnchor[1], UIParent, DB.rlAnchor[2], DB.rlAnchor[3], DB.rlAnchor[4])
   end
   U.SetRL(DB.rlButton)
-  U.SetMovable(DB.move)
+  DB.move = false          -- 每次登录/重载都从“已锁定”开始
+  U.SetMovable(false)
   U.ApplyCfgBtn()
 
   U.FixOffscreen()
@@ -5482,6 +5504,44 @@ local function section(text, y)
   return fs
 end
 
+-- 加宽时保持中心不变：把左/右锚点换算成 BOTTOM 居中锚点
+function U.CenterForWidth(key)
+  local fr, akey
+  if key == "castW" then fr, akey = U.castSelf, "castSelfAnchor"
+  elseif key == "castTW" then fr, akey = U.castTarget, "castTargetAnchor"
+  elseif key == "resWidth" then fr, akey = G("AIbarRes"), "resAnchor"
+  else return end
+  local a = DB[akey]
+  if not fr or not a then return end
+  if a[1] == "BOTTOM" and a[2] == "BOTTOM" then return end
+  local uw = UIParent:GetWidth() or 0
+  local sc = fr.GetScale and fr:GetScale() or 1
+  if type(sc) ~= "number" or sc <= 0 then sc = 1 end
+  local w
+  if key == "resWidth" then
+    w = ((DB.resWidth or 200) * (FS and FS() or 1) - 10) * sc
+  else
+    w = math.max(120, math.min(520, DB[key] or 240)) * sc
+  end
+  local H = (fr:GetHeight() or 0) * sc
+  local pt, x, y = a[1], a[3], a[4]
+  local nx, ny
+  local L, T = fr:GetLeft(), fr:GetTop()
+  if L and T then
+    nx = L + w / 2 - uw / 2
+    ny = T - H
+  elseif pt == "BOTTOMLEFT" then
+    nx = x + w / 2 - uw / 2
+    ny = y
+  elseif pt == "BOTTOMRIGHT" then
+    nx = uw / 2 + x - w / 2
+    ny = y
+  else
+    return
+  end
+  DB[akey] = { "BOTTOM", "BOTTOM", nx, ny }
+end
+
 local function stepper(y, label, key, min, max, step, suffix)
   local lb = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   lb:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 20)
@@ -5492,10 +5552,14 @@ local function stepper(y, label, key, min, max, step, suffix)
   val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, y - 20)   -- 靠右对齐，紧挨 -/+ 按钮
   reg(val)
   local bM = mkBtn("-", 246, y - 8, 40, 30, function()
-    DB[key] = math.max(min, DB[key] - step); touch()
+    if U.CenterForWidth then pcall(U.CenterForWidth, key) end
+    DB[key] = math.max(min, DB[key] - step)
+    touch()
   end)
   local bP = mkBtn("+", 290, y - 8, 40, 30, function()
-    DB[key] = math.min(max, DB[key] + step); touch()
+    if U.CenterForWidth then pcall(U.CenterForWidth, key) end
+    DB[key] = math.min(max, DB[key] + step)
+    touch()
   end)
   widgets[#widgets + 1] = function()
     val:SetText(tostring(DB[key]) .. (suffix or ""))
@@ -5717,9 +5781,13 @@ end)
 rowLabel("宽度", 72)
 local vWidth = rowValue(72)
 rowStep(72, function()
-  DB.resWidth = math.max(160, DB.resWidth - 20); touch()
+  if U.CenterForWidth then pcall(U.CenterForWidth, "resWidth") end
+  DB.resWidth = math.max(160, DB.resWidth - 20)
+  touch()
 end, function()
-  DB.resWidth = math.min(420, DB.resWidth + 20); touch()
+  if U.CenterForWidth then pcall(U.CenterForWidth, "resWidth") end
+  DB.resWidth = math.min(420, DB.resWidth + 20)
+  touch()
 end)
 
 -- 透明度
@@ -6692,6 +6760,9 @@ p:SetScript("OnHide", function()
   if U.Save then U.Save(true) end
   -- 关面板就退出微调模式，否则下次打开时模块键只会“选中”不能开关
   U.tuneMode = false
+  -- 关面板就退出解锁移动，避免拖动把手留在屏幕上
+  U.moveArmed = false
+  if U.SetMovable then pcall(U.SetMovable, false) end
   if U.modPaint then pcall(U.modPaint) end
   -- 预览保持开着（手动关）
   if U.TuneRefresh then pcall(U.TuneRefresh) end
