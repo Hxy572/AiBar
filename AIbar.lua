@@ -3880,6 +3880,20 @@ end
 --   动作条 2/3/4 右对齐竖排，2 在下、4 在上；
 --   小按钮（职业 / 跳 / 目 / 配置 / RL）依次排在屏幕中线上。
 -- 坐标按当前可见区域的比例算，换分辨率后重新执行一遍即可重新适配。
+function U.EnsureNameplates()
+  local list = { "nameplateShowEnemies", "nameplateShowAll", "nameplateShowEnemyCombat",
+                 "showEnemyNameplates" }
+  local i
+  for i = 1, #list do
+    local ok, cur = pcall(GetCVar, list[i])
+    if ok and cur ~= nil and cur ~= "" and cur ~= "1" then
+      pcall(SetCVar, list[i], "1")
+      return true
+    end
+  end
+  return false
+end
+
 function U.ApplyDefaultLayout()
   local w, h = U.VisibleRect()
   if not w or w <= 0 then w = 1024 end
@@ -5044,14 +5058,22 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     -- 按首次安装重排布局与模块
     if U.FirstInstallLayout then pcall(U.FirstInstallLayout) end
     -- 重置也算首次安装：把敌方姓名版打开一次（之后不再干预）
-    local okn, curn = pcall(GetCVar, "nameplateShowEnemies")
-    if okn and curn == "0" then pcall(SetCVar, "nameplateShowEnemies", "1") end
+    if U.EnsureNameplates then U.EnsureNameplates() end
     DB.npInit = true
     if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
     if U.SyncPanel then pcall(U.SyncPanel) end
     if U.Save then pcall(U.Save, true) end
     if DEFAULT_CHAT_FRAME then
       DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认设置|r（语言等设置需要 /reload 才生效）")
+    end
+    return
+  elseif msg == "np" then
+    local list = { "nameplateShowEnemies", "nameplateShowAll", "nameplateShowEnemyCombat",
+                   "showEnemyNameplates", "nameplateShowFriends" }
+    local i
+    for i = 1, #list do
+      local ok, v = pcall(GetCVar, list[i])
+      say(list[i] .. " = " .. tostring(ok and v or "无此变量"))
     end
     return
   elseif msg == "sort" then U.BagSortStart(); return
@@ -5279,10 +5301,7 @@ loader:SetScript("OnEvent", function()
   -- 默认打开敌方姓名版（只设一次，之后玩家自己改了就不再管）
   if not DB.npInit then
     DB.npInit = true
-    local ok, cur = pcall(GetCVar, "nameplateShowEnemies")
-    if ok and cur == "0" then
-      pcall(SetCVar, "nameplateShowEnemies", "1")
-    end
+    U.EnsureNameplates()
   end
   U.FixOffscreen()
   if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
