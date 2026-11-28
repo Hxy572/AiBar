@@ -3884,14 +3884,16 @@ function U.EnsureNameplates()
   local list = { "nameplateShowEnemies", "nameplateShowAll", "nameplateShowEnemyCombat",
                  "showEnemyNameplates" }
   local i
+  local okAny = false
   for i = 1, #list do
     local ok, cur = pcall(GetCVar, list[i])
-    if ok and cur ~= nil and cur ~= "" and cur ~= "1" then
-      pcall(SetCVar, list[i], "1")
-      return true
+    if ok and cur ~= nil and cur ~= "" then
+      if cur ~= "1" then pcall(SetCVar, list[i], "1") end
+      local ok2, now = pcall(GetCVar, list[i])
+      if ok2 and now == "1" then okAny = true end
     end
   end
-  return false
+  return okAny
 end
 
 function U.ApplyDefaultLayout()
@@ -5067,6 +5069,10 @@ SlashCmdList["EVALBARCMD"] = function(msg)
       DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认设置|r（语言等设置需要 /reload 才生效）")
     end
     return
+  elseif msg == "np on" then
+    U.EnsureNameplates()
+    say("已尝试打开敌方姓名版")
+    return
   elseif msg == "np" then
     local list = { "nameplateShowEnemies", "nameplateShowAll", "nameplateShowEnemyCombat",
                    "showEnemyNameplates", "nameplateShowFriends" }
@@ -5300,8 +5306,7 @@ loader:SetScript("OnEvent", function()
   end
   -- 默认打开敌方姓名版（只设一次，之后玩家自己改了就不再管）
   if not DB.npInit then
-    DB.npInit = true
-    U.EnsureNameplates()
+    if U.EnsureNameplates() then DB.npInit = true end
   end
   U.FixOffscreen()
   if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
