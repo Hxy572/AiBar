@@ -4213,6 +4213,12 @@ ticker:SetScript("OnUpdate", function()
   -- 长按 3 秒、各处节拍累加都用这个 dt，避免毫秒单位把 5 秒存档算成每帧一次。
   local dt = arg1 or 0
   if dt > 1 then dt = dt / 1000 end
+  -- 从后台切回时时间会跳变：取消待定的长按，避免自动弹出技能选择框
+  if dt > 1 then
+    U.pressSlot = nil
+    U.pressT = U.now or 0
+    dt = 0.05
+  end
   U.now = (U.now or 0) + dt
   -- 原生职业栏一露头就压掉，避免加载后先闪 3 秒
   do
