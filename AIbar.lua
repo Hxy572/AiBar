@@ -40,7 +40,7 @@ end
 if type(DB.resTxt) ~= "table" then DB.resTxt = {} end
 if DB.resTxt.shard == nil then DB.resTxt.shard = true end
 
-local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortKeepSlots", "sortSkipBags", "sortMode", "sortHsPin", "bagSortAnchor", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
+local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortConfirm", "bagSortFollow", "sortKeepSlots", "sortSkipBags", "sortMode", "sortHsPin", "bagSortAnchor", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
                "npInit", "rlButton", "cfgBtn", "sortBtn", "anchor", "rlAnchor", "bagSortAnchor", "cfgAnchor",
                "classBar", "classScale", "classAnchor", "cfgScale",
                "jumpOn", "targetOn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
@@ -3610,7 +3610,8 @@ function U.OpenBagSortCfg()
     cfBtn:SetScript("OnClick", function()
       DB.sortConfirm = not (DB.sortConfirm ~= false)
       if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
-      if U.Save then U.Save(true) end
+      if U.SaveSoon then pcall(U.SaveSoon) end
+      if U.Flush then pcall(U.Flush, true) end
     end)
 
     local close = CreateFrame("Button", nil, f)
@@ -7285,6 +7286,8 @@ sizeBtns[3] = mkBtn("显示", 182, y - 8, 80, 30, function() microShow(); refres
 bFollow = mkBtn("跟随背包", 14, y - 8, 80, 30, function()
   DB.bagSortFollow = not DB.bagSortFollow
   if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
+  if U.SaveSoon then pcall(U.SaveSoon) end
+  if U.Flush then pcall(U.Flush, true) end
   refresh()
 end)
 bSortCfg = mkBtn("整理设置", 98, y - 8, 80, 30, function()
