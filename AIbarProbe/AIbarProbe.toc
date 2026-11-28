@@ -1,0 +1,6 @@
+## Interface: 11200
+## Title: |cff7CECFFAIbar Probe|r 检测工具
+## Notes: 诊断命令：/aip arrow 找小地图/世界地图箭头；/aip np 姓名版 CVar；/aip frame 框体信息
+## Author: DSH
+## Version: 1.0.0
+AIbarProbe.lua
