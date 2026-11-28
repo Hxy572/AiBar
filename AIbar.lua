@@ -5219,7 +5219,8 @@ loader:SetScript("OnEvent", function()
     U.cfgScaleLabel:SetText(string.format("%.1f", DB.cfgScale or 1))
   end
   -- 全新安装（一份存档都没有）才套用默认布局；老用户保留自己的摆位
-  if (DB.seq or 0) == 0 and not DB.anchor and not DB.resAnchor and not DB.bar2Anchor then
+  -- 不看 DB.seq：登录过程中可能已经保存过一次，seq 会变成 1，导致首装不套默认布局
+  if not DB.anchor and not DB.resAnchor and not DB.bar2Anchor then
     U.ApplyDefaultLayout()
     U.BootSkip = true          -- 默认坐标是可信的，跳过启动越界修正
     -- 动作条 2/3/4 的默认规格：6 列 × 2 行、图标 56
