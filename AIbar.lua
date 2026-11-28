@@ -16,7 +16,7 @@ AIbarDB = AIbarDB or {}
 AIbarDBC = AIbarDBC or {}
 local DB = AIbarDB
 local D = { cols = 6, icon = 72, gap = 8, skin = false,
-            move = false, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortKeepSlots = 1, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
+            move = false, thumbDY = -24, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortKeepSlots = 1, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
             jumpOn = true, targetOn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
             resOn = true, resScale = 1, resWidth = 200, resBg = true, resCombatOnly = false, resAlpha = 1, 
             resOrder = { "power", "combo", "self", "target", "pet", "shard" },
@@ -2708,6 +2708,17 @@ function U.KeepThumbstick()
   local f = G("LeftThumbstick")
   if not f then return false end
   U.thumbFrame = f
+  -- 记住客户端原始锚点，然后按设定下移
+  if not U.thumbOrig and f.GetPoint then
+    local pt, rl, rp, x, y = f:GetPoint(1)
+    if pt then U.thumbOrig = { pt, rl, rp, x or 0, y or 0 } end
+  end
+  local dy = tonumber(DB.thumbDY)
+  if U.thumbOrig and dy and dy ~= 0 then
+    local o = U.thumbOrig
+    f:ClearAllPoints()
+    pcall(f.SetPoint, f, o[1], o[2], o[3], o[4], o[5] + dy)
+  end
   if not U.thumbKept then
     U.thumbKept = true
     if f.Hide then f.Hide = function() end end
@@ -7237,7 +7248,7 @@ stepCell(65, y0 - 8, 5)
 tuneExtras[#tuneExtras + 1] = mkBtn("↑", 143, y0 - 8, 74, 30, function() step(0, 1) end)
 stepCell(221, y0 - 8, 10)
 
-tuneExtras[#tuneExtras + 1] = mkBtn("←", 65, y0 - 40, 74, 30, function() step(-1, 0) end)
+tuneExtras[#tuneExtras + 1] = mkBtn("←", 26, y0 - 26, 74, 30, function() step(-1, 0) end)
 ctr = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 ctr:SetPoint("TOPLEFT", p, "TOPLEFT", 143, y0 - 40)
 ctr:SetWidth(74); ctr:SetHeight(30)
@@ -7245,7 +7256,7 @@ if ctr.SetJustifyH then ctr:SetJustifyH("CENTER") end
 if ctr.SetJustifyV then ctr:SetJustifyV("MIDDLE") end
 reg(ctr)
 tuneExtras[#tuneExtras + 1] = ctr
-tuneExtras[#tuneExtras + 1] = mkBtn("→", 221, y0 - 40, 74, 30, function() step(1, 0) end)
+tuneExtras[#tuneExtras + 1] = mkBtn("→", 260, y0 - 26, 74, 30, function() step(1, 0) end)
 
 stepCell(65, y0 - 72, 20)
 tuneExtras[#tuneExtras + 1] = mkBtn("↓", 143, y0 - 72, 74, 30, function() step(0, -1) end)
