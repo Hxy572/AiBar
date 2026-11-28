@@ -7234,24 +7234,24 @@ end
 local y0 = y
 
 stepCell(57, y0 - 8, 5)
-tuneExtras[#tuneExtras + 1] = mkBtn("↑", 143, y0 - 48, 74, 30, function() step(0, 1) end)
+tuneExtras[#tuneExtras + 1] = mkBtn("↑", 143, y0 - 38, 74, 30, function() step(0, 1) end)
 stepCell(229, y0 - 8, 10)
 
-tuneExtras[#tuneExtras + 1] = mkBtn("←", 65, y0 - 88, 74, 30, function() step(-1, 0) end)
+tuneExtras[#tuneExtras + 1] = mkBtn("←", 65, y0 - 68, 74, 30, function() step(-1, 0) end)
 ctr = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-ctr:SetPoint("TOPLEFT", p, "TOPLEFT", 143, y0 - 88)
+ctr:SetPoint("TOPLEFT", p, "TOPLEFT", 143, y0 - 68)
 ctr:SetWidth(74); ctr:SetHeight(30)
 if ctr.SetJustifyH then ctr:SetJustifyH("CENTER") end
 if ctr.SetJustifyV then ctr:SetJustifyV("MIDDLE") end
 reg(ctr)
 tuneExtras[#tuneExtras + 1] = ctr
-tuneExtras[#tuneExtras + 1] = mkBtn("→", 221, y0 - 88, 74, 30, function() step(1, 0) end)
+tuneExtras[#tuneExtras + 1] = mkBtn("→", 221, y0 - 68, 74, 30, function() step(1, 0) end)
 
-stepCell(57, y0 - 168, 20)
-tuneExtras[#tuneExtras + 1] = mkBtn("↓", 143, y0 - 128, 74, 30, function() step(0, -1) end)
-stepCell(229, y0 - 168, 40)
+stepCell(57, y0 - 128, 20)
+tuneExtras[#tuneExtras + 1] = mkBtn("↓", 143, y0 - 98, 74, 30, function() step(0, -1) end)
+stepCell(229, y0 - 128, 40)
 
-y = y0 - 200
+y = y0 - 160
 
 widgets[#widgets + 1] = function()
   local k
