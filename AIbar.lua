@@ -5026,9 +5026,15 @@ end)()
 
 SlashCmdList["EVALBARCMD"] = function(msg)
   msg = string.lower(msg or "")
+  msg = string.gsub(msg, "^%s*(.-)%s*$", "%1")
   if msg == "skin" then DB.skin = not DB.skin
   elseif msg == "rt" then
-    -- 彻底重置：清空所有设置，等同从未安装过（重载后按默认初始化）
+    if type(ReloadUI) ~= "function" then
+      if DEFAULT_CHAT_FRAME then
+        DEFAULT_CHAT_FRAME:AddMessage("|cffff6666客户端不支持自动重载，无法安全重置；请删掉 WTF 里的 AIbar 存档|r")
+      end
+      return
+    end
     local k
     for k in pairs(DB) do DB[k] = nil end
     local dc = _G.AIbarDBC
@@ -5038,10 +5044,10 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     pcall(SaveVariables, "AIbarDB")
     pcall(SaveVariables, "AIbarDBC")
     pcall(SaveVariables)
-    if type(DefaultChatFrame) ~= "nil" and DEFAULT_CHAT_FRAME then
+    if DEFAULT_CHAT_FRAME then
       DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认，正在重载…|r")
     end
-    if type(ReloadUI) == "function" then ReloadUI() end
+    pcall(ReloadUI)
     return
   elseif msg == "sort" then U.BagSortStart(); return
   elseif msg == "sortdbg" then
