@@ -5281,12 +5281,10 @@ loader:SetScript("OnEvent", function()
     U.ApplyDefaultLayout()
     U.BootSkip = true          -- 默认坐标是可信的，跳过启动越界修正
     U.layoutRefresh = (U.now or 0) + 1.5   -- 尺寸就绪后再排一次，避免职业标压住重载
-    -- 动作条 2/3/4 的默认规格：6 列 × 2 行、图标 56
+    -- 动作条 2/3/4 默认规格与 FirstInstallLayout 保持一致：6 列 × 2 行、图标 72
     DB.bars = DB.bars or {}
     local bn
-    local ih = 56
-    local _, hh = U.VisibleRect()
-    if hh and hh > 0 and hh < 700 then ih = math.max(40, math.floor(56 * hh / 768)) end
+    local ih = 72
     for bn = 1, 4 do
       DB.bars[bn] = { cols = 6, slots = 12, icon = ih, gap = 8 }
     end
