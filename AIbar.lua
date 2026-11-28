@@ -5070,7 +5070,7 @@ local PADX = 16          -- 左右内边距
 local ROW = 36           -- 行高
 local SGAP = 26          -- 分区标题到下一行的距离
 local TOP = -84          -- 内容起始 y
-local pages = { {}, {}, {}, {}, {} }
+local pages = { {}, {}, {}, {}, {}, {} }
 local curTab = 1
 
 local tabBtns = {}
@@ -5654,6 +5654,10 @@ if DB.rlButton == nil then DB.rlButton = false end
 modCell("RL 按钮", "rlButton", 4)
 y = y - ROW
 
+local PAGE5_H = -y + 70
+-- ===== 第 6 页:微调 =====
+curTab = 6
+y = TOP
 -- 微调：先选组件，再用方向键一点一点挪
 section("微调", y); y = y - SGAP
 
@@ -5746,18 +5750,18 @@ widgets[#widgets + 1] = function()
   setToggle(bTgt, "目标", DB.targetOn)
 end
 
-local PAGE5_H = -y + 70
+local PAGE6_H = -y + 70
 
 -- ===== 选项卡(无关闭按钮) =====
-local TABS = { "动作条", "资源条", "施法条", "模块", "其他" }
-local TAB_H = { PAGE1_H, PAGE2_H, PAGE4_H, PAGE5_H, PAGE3_H }
+local TABS = { "动作条", "资源条", "施法条", "模块", "其他", "微调" }
+local TAB_H = { PAGE1_H, PAGE2_H, PAGE4_H, PAGE5_H, PAGE3_H, PAGE6_H }
 
 local function switchTab(i)
   -- 预览不随切页关闭，只能手动关
   curTab = i
   if p.SetHeight then p:SetHeight(TAB_H[i] or 560) end
   local n, k
-  for n = 1, 5 do
+  for n = 1, 6 do
     local list = pages[n]
     for k = 1, #list do
       local o = list[k]
@@ -5771,7 +5775,7 @@ local function switchTab(i)
   if U.bReset then
     if i == 1 then U.bReset:Show() else U.bReset:Hide() end
   end
-  for n = 1, 5 do
+  for n = 1, 6 do
     local tb = tabBtns[n]
     if tb then
       if n == i then tb:SetBackdropColor(0.32, 0.27, 0.15, 0.98)
@@ -5781,8 +5785,8 @@ local function switchTab(i)
 end
 
 local ti
-for ti = 1, 5 do
-  local b = mkBtn(TABS[ti], 14 + (ti - 1) * 67, -46, 62, 32, function()
+for ti = 1, 6 do
+  local b = mkBtn(TABS[ti], 12 + (ti - 1) * 57, -46, 54, 32, function()
     switchTab(ti)
   end, true)
   tabBtns[ti] = b
