@@ -47,7 +47,7 @@ local KEYS = { "cols", "icon", "gap", "skin", "move", "bar2", "bar3", "bar4", "c
                "resOn", "resScale", "resWidth", "resBg", "resLocked", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
                "resPower", "resSwing", "resCombo", "resSelf", "resTarget",
                "resPet", "resShard", "nudgeSel", "finCache", "pcMode", "slotItem", "slotName", "itemNames", "lootAnchor",
-               "markAnchor", "markOffX", "markOffY", "markScale", "markOn", "barVer", "finVer", "seq", "sinkVer", "btnVer", "tcPosVer", "chatScale", "chars", "panelAdv" }
+               "markAnchor", "markOffX", "markOffY", "markScale", "markOn", "barVer", "finVer", "seq", "sinkVer", "btnVer", "tcPosVer", "chatScale", "chars", "panelAdv", "uiAlpha" }
 
 -- 平台识别：安卓触屏客户端提供 EVAL_RMB_BTN（长按/右键换算）；电脑端没有。
 -- DB.pcMode = "pc" / "touch" 可手动覆盖，nil 表示自动。
@@ -5220,10 +5220,24 @@ end
 curTab = 1
 local y = TOP
 
-section("显示", y); y = y - SGAP
+section("常用", y); y = y - SGAP
 
-local bMove = mkBtn("移动", 14, y - 8, 104, 30, function() U.SetMovable(not DB.move); touch() end)
-local bSkin = mkBtn("背板", 124, y - 8, 104, 30, function() DB.skin = not DB.skin; touch() end)
+local bMove = mkBtn("移动", 14, y - 8, 76, 30, function() U.SetMovable(not DB.move); touch() end)
+local bSkin = mkBtn("背板", 98, y - 8, 76, 30, function() DB.skin = not DB.skin; touch() end)
+mkBtn("动作条", 182, y - 8, 76, 30, function()
+  DB.panelAdv = true
+  U.pendingTab = 1
+  if U.ApplyPanelTabs then U.ApplyPanelTabs() end
+  if U.SwitchTab then pcall(U.SwitchTab, 1) end
+  touch()
+end)
+mkBtn("组件", 266, y - 8, 76, 30, function()
+  DB.panelAdv = true
+  U.pendingTab = 4
+  if U.ApplyPanelTabs then U.ApplyPanelTabs() end
+  if U.SwitchTab then pcall(U.SwitchTab, 4) end
+  touch()
+end)
 y = y - ROW
 local bLockSkill = mkBtn("锁定技能", 14, y - 8, 104, 30, function()
   DB.skillLock = not DB.skillLock
@@ -5233,6 +5247,7 @@ widgets[#widgets + 1] = function()
   setToggle(bLockSkill, "锁定技能", DB.skillLock)
 end
 y = y - ROW
+U.advBtns = { bLockSkill }
 section("布局", y); y = y - SGAP
 local barSel = {}
 local bi
@@ -5290,7 +5305,41 @@ end
 
 stepperCfg(y, "每行几个", "cols", 1, 12, 1); y = y - ROW
 stepperCfg(y, "格子数量", "slots", 1, 12, 1); y = y - ROW
-stepperCfg(y, "图标尺寸", "icon", 44, 96, 4); y = y - ROW
+stepperCfg(y, "动作条大小", "icon", 44, 96, 4); y = y - ROW
+
+-- 全局透明度
+do
+  local lb2 = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  lb2:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 20)
+  lb2:SetText(L("全局透明度"))
+  U.regI18n(function() lb2:SetText(L("全局透明度")) end)
+  reg(lb2)
+  local v2 = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  v2:SetPoint("TOPLEFT", p, "TOPLEFT", 186, y - 20)
+  reg(v2)
+  local function applyAlpha()
+    local a = DB.uiAlpha or 1
+    if U.panel and U.panel.SetAlpha then U.panel:SetAlpha(a) end
+  end
+  mkBtn("-", 246, y - 8, 40, 30, function()
+    DB.uiAlpha = math.max(0.3, (DB.uiAlpha or 1) - 0.05); applyAlpha(); touch()
+  end)
+  mkBtn("+", 290, y - 8, 40, 30, function()
+    DB.uiAlpha = math.min(1, (DB.uiAlpha or 1) + 0.05); applyAlpha(); touch()
+  end)
+  widgets[#widgets + 1] = function()
+    v2:SetText(string.format("%.2f", DB.uiAlpha or 1))
+    applyAlpha()
+  end
+end
+y = y - ROW
+
+-- 高级设置入口（在内容流里）
+U.advBtn2 = mkBtn("高级设置  >", 14, y - 8, 316, 30, function()
+  DB.panelAdv = not DB.panelAdv
+  if U.ApplyPanelTabs then U.ApplyPanelTabs() end
+end, true)
+y = y - ROW
 stepperCfg(y, "格子间距", "gap", 0, 20, 2); y = y - ROW
 local bBar2 = mkBtn("第2条", 14, y - 8, 104, 30, function() DB.bar2 = not DB.bar2; touch() end)
 local bBar3 = mkBtn("第3条", 124, y - 8, 104, 30, function() DB.bar3 = not DB.bar3; touch() end)
@@ -5784,6 +5833,8 @@ local function switchTab(i)
   end
 end
 
+U.SwitchTab = switchTab
+
 local ti
 for ti = 1, 6 do
   local b = mkBtn(TABS[ti], 12 + (ti - 1) * 52, -46, 49, 30, function()
@@ -5792,33 +5843,26 @@ for ti = 1, 6 do
   tabBtns[ti] = b
 end
 
--- 高级设置：默认只显示这个入口，点开才出现标签页
-U.advBar = mkBtn("高级设置  >", 12, -46, 300, 30, function()
-  DB.panelAdv = true
-  U.ApplyPanelTabs()
-end, true)
-U.advBar:SetWidth(300)
-
-U.collapseTabs = mkBtn("<", 300, -46, 44, 30, function()
-  DB.panelAdv = false
-  U.ApplyPanelTabs()
-end, true)
-U.collapseTabs:Hide()
-
+-- 标签页显隐 + 高级按钮
 function U.ApplyPanelTabs()
   local adv = DB.panelAdv and true or false
   local i
   for i = 1, 6 do
     local b = tabBtns[i]
-    if b then
-      if adv then b:Show() else b:Hide() end
-    end
+    if b then if adv then b:Show() else b:Hide() end end
   end
-  if U.advBar then if adv then U.advBar:Hide() else U.advBar:Show() end end
-  if U.collapseTabs then if adv then U.collapseTabs:Show() else U.collapseTabs:Hide() end end
+  if U.advBtn2 then
+    U.advBtn2.lbl:SetText(adv and L("收起  <") or L("高级设置  >"))
+  end
+  local k
+  for k = 1, #(U.advBtns or {}) do
+    local b = U.advBtns[k]
+    if b then if adv then b:Show() else b:Hide() end end
+  end
 end
 
 -- 底部按钮
+if U.advBtns and U.bReset then U.advBtns[#U.advBtns + 1] = U.bReset end
 local function doResetLayout()
   -- 重置 = 回到默认布局（和首次安装一致）：动作条 1 底部居中、2/3/4 右侧竖排、小按钮排中线
   DB.castSelfAnchor = nil
@@ -5892,6 +5936,7 @@ bReset = mkBtn("重置位置", 0, 0, 104, 30, function()
   doResetLayout()
 end, true)
 U.bReset = bReset
+if U.advBtns then U.advBtns[#U.advBtns + 1] = bReset end
 -- 放到「锁定技能」同一行右边
 bReset:ClearAllPoints()
 bReset:SetPoint("TOPLEFT", bLockSkill, "TOPLEFT", 110, 0)
