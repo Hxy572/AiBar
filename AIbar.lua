@@ -5712,10 +5712,23 @@ widgets[#widgets + 1] = function()
   end
 end
 
-mkBtn("←", 14, y - 8, 64, 30, function() U.DoNudge(-5, 0) end)
-mkBtn("→", 84, y - 8, 64, 30, function() U.DoNudge(5, 0) end)
-mkBtn("↑", 154, y - 8, 64, 30, function() U.DoNudge(0, 5) end)
-mkBtn("↓", 224, y - 8, 64, 30, function() U.DoNudge(0, -5) end)
+-- 十字格微调：方向键按物理位置摆放
+local function nudgeCenter()
+  local t = U.NUDGE[DB.nudgeSel or 1]
+  if not t then return end
+  local fr = getglobal(t[2])
+  if not fr then return end
+  U.DoNudge(0, 0)
+  touch()
+end
+mkBtn("↑", 96, y - 8, 62, 26, function() U.DoNudge(0, 5) end)
+y = y - 30
+mkBtn("←", 30, y - 8, 62, 26, function() U.DoNudge(-5, 0) end)
+mkBtn("归零", 96, y - 8, 62, 26, nudgeCenter)
+mkBtn("→", 162, y - 8, 62, 26, function() U.DoNudge(5, 0) end)
+y = y - 30
+mkBtn("↓", 96, y - 8, 62, 26, function() U.DoNudge(0, -5) end)
+y = y - 34
 y = y - ROW
 
 section("辅助", y); y = y - SGAP
