@@ -47,7 +47,7 @@ local KEYS = { "cols", "icon", "gap", "skin", "move", "bar2", "bar3", "bar4", "c
                "resOn", "resScale", "resWidth", "resBg", "resLocked", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
                "resPower", "resSwing", "resCombo", "resSelf", "resTarget",
                "resPet", "resShard", "nudgeSel", "finCache", "pcMode", "slotItem", "slotName", "itemNames", "lootAnchor",
-               "markAnchor", "markOffX", "markOffY", "markScale", "markOn", "barVer", "finVer", "seq", "sinkVer", "btnVer", "tcPosVer", "chatScale", "chars" }
+               "markAnchor", "markOffX", "markOffY", "markScale", "markOn", "barVer", "finVer", "seq", "sinkVer", "btnVer", "tcPosVer", "chatScale", "chars", "panelAdv" }
 
 -- 平台识别：安卓触屏客户端提供 EVAL_RMB_BTN（长按/右键换算）；电脑端没有。
 -- DB.pcMode = "pc" / "touch" 可手动覆盖，nil 表示自动。
@@ -5786,10 +5786,36 @@ end
 
 local ti
 for ti = 1, 6 do
-  local b = mkBtn(TABS[ti], 12 + (ti - 1) * 57, -46, 54, 32, function()
+  local b = mkBtn(TABS[ti], 12 + (ti - 1) * 52, -46, 49, 30, function()
     switchTab(ti)
   end, true)
   tabBtns[ti] = b
+end
+
+-- 高级设置：默认只显示这个入口，点开才出现标签页
+U.advBar = mkBtn("高级设置  >", 12, -46, 300, 30, function()
+  DB.panelAdv = true
+  U.ApplyPanelTabs()
+end, true)
+U.advBar:SetWidth(300)
+
+U.collapseTabs = mkBtn("<", 300, -46, 44, 30, function()
+  DB.panelAdv = false
+  U.ApplyPanelTabs()
+end, true)
+U.collapseTabs:Hide()
+
+function U.ApplyPanelTabs()
+  local adv = DB.panelAdv and true or false
+  local i
+  for i = 1, 6 do
+    local b = tabBtns[i]
+    if b then
+      if adv then b:Show() else b:Hide() end
+    end
+  end
+  if U.advBar then if adv then U.advBar:Hide() else U.advBar:Show() end end
+  if U.collapseTabs then if adv then U.collapseTabs:Show() else U.collapseTabs:Hide() end end
 end
 
 -- 底部按钮
@@ -5905,9 +5931,11 @@ bClose:ClearAllPoints()
 bClose:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -14, 12)
 
 switchTab(1)
+if U.ApplyPanelTabs then U.ApplyPanelTabs() end
 p:SetScript("OnShow", function()
   syn()
   switchTab(curTab or 1)
+  if U.ApplyPanelTabs then U.ApplyPanelTabs() end
 end)
 p:SetScript("OnHide", function()
   -- 预览保持开着（手动关）
