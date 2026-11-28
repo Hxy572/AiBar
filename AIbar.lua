@@ -3035,13 +3035,19 @@ U.CHATBTNS = {
   { "会", "/g ", nil, "公会  /g" },
   { "队", "/p ", nil, "小队  /p" },
   { "团", "/ra ", nil, "团队  /ra" },
-  { "1", "/1 ", nil, "综合  /1" },
-  { "2", "/2 ", nil, "交易  /2" },
-  { "3", "/3 ", nil, "本地防务  /3" },
-  { "4", "/4 ", nil, "世界防务  /4" },
-  { "5", "/5 ", nil, "寻求组队  /5" },
+  { "综", "/1 ", nil, "综合  /1", "1" },
+  { "交", "/2 ", nil, "交易  /2", "2" },
+  { "本", "/3 ", nil, "本地防务  /3", "3" },
+  { "世", "/4 ", nil, "世界防务  /4", "4" },
+  { "组", "/5 ", nil, "寻求组队  /5", "5" },
   { "骰", nil, "roll", "掷骰  /random 100" },
 }
+
+-- 频道按钮文字：中文用单字，英文保持数字 1~5
+function U.ChatText(d)
+  if d and d[5] and U.CurLang and U.CurLang() == "en" then return d[5] end
+  return d and d[1] or ""
+end
 
 -- 触摸提示：手指按上去就弹说明（这个客户端没有鼠标悬停）
 function U.ShowTip(b, txt)
@@ -3093,11 +3099,11 @@ function U.AddChatBtn(bar, d, i)
   b:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
   local t = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   t:SetPoint("CENTER", b, "CENTER")
-  t:SetText(U.L(d[1]))
+  t:SetText(U.L(U.ChatText(d)))
   b.lbl = t
   b.__chatKey = d[1]
-  if U.regI18n then U.regI18n(function() t:SetText(U.L(b.__chatKey)) end) end
-  local tip = d[4] or d[1]
+  if U.regI18n then U.regI18n(function() t:SetText(U.L(U.ChatText(d))) end) end
+  local tip = d[4] or U.ChatText(d)
   b:SetScript("OnClick", function()
     if d[3] == "roll" then U.ChatRoll() else U.ChatOpen(d[2]) end
   end)
@@ -3253,7 +3259,7 @@ function U.OpenChatCfg()
       b:SetBackdropColor(0.14, 0.13, 0.12, 0.9)
       local l = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
       l:SetPoint("LEFT", b, "LEFT", 8, 0)
-      l:SetText(d[1] .. "  " .. (d[2] or "roll"))
+      l:SetText(U.ChatText(d) .. "  " .. (d[2] or "roll"))
       b.lbl = l
       b.__key = d[1]
       b:SetScript("OnClick", function()
@@ -6452,7 +6458,9 @@ y = y - ROW
 -- 屏幕上方中间的大字提示（微调模式开着时显示）
 -- 面板本身占着屏幕中间，压到正中会盖住十字格，所以放在顶部中间的空白带
 bannerBar = CreateFrame("Frame", "AIbarTuneBannerBar", UIParent)
-if bannerBar.SetFrameStrata then bannerBar:SetFrameStrata("TOOLTIP") end
+-- 层级放低：微调提示只在面板下面显示，不能盖住配置面板
+if bannerBar.SetFrameStrata then bannerBar:SetFrameStrata("HIGH") end
+if bannerBar.SetFrameLevel then bannerBar:SetFrameLevel(30) end
 bannerBar:SetWidth(900)
 bannerBar:SetHeight(156)
 bannerBar:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
