@@ -5044,9 +5044,8 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     pcall(SaveVariables, "AIbarDB")
     pcall(SaveVariables, "AIbarDBC")
     pcall(SaveVariables)
-    if DEFAULT_CHAT_FRAME then
-      DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认，正在重载…|r")
-    end
+    DB.__reset = true
+    pcall(SaveVariables, "AIbarDB")
     pcall(ReloadUI)
     return
   elseif msg == "sort" then U.BagSortStart(); return
@@ -5266,6 +5265,11 @@ loader:SetScript("OnEvent", function()
   U.ApplyCfgBtn()
   if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
 
+  if DB.__reset then
+    DB.__reset = nil
+    say("AiBar 已重置为默认设置")
+    U.Save(true)
+  end
   -- 默认打开敌方姓名版（只设一次，之后玩家自己改了就不再管）
   if not DB.npInit then
     DB.npInit = true
