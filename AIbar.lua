@@ -66,10 +66,10 @@ local LOC = {
   en = {
     ["动作条"] = "Action", ["资源条"] = "Power", ["施法条"] = "Cast",
     ["模块"] = "Modules", ["其他"] = "Misc", ["辅助"] = "Utility",
-    ["显示"] = "Display", ["布局"] = "Layout", ["微调"] = "Tune",
+    ["显示"] = "Display", ["布局"] = "Layout", ["编辑"] = "Edit",
     ["基本"] = "Basic",
     ["方向键每次移动 5px"] = "Arrows move 5px", ["方向键每次移动"] = "Arrows move", ["当前："] = "Now: ",
-    ["微调模式"] = "Tune mode", ["点屏幕上的组件选中"] = "tap a part on screen",
+    ["编辑模式"] = "Edit mode", ["点屏幕上的组件选中"] = "tap a part on screen",
     ["解锁移动"] = "Unlock move",
     ["大小"] = "Size",
     ["自己施法条"] = "Own cast bar",
@@ -6794,7 +6794,7 @@ widgets[#widgets + 1] = U.modPaint
 y = y - ROW
 
 -- 微调：先选组件，再用方向键一点一点挪
-U.tuneSecFont = section("微调", y); y = y - SGAP
+U.tuneSecFont = section("编辑", y); y = y - SGAP
 
 U.NUDGE = {
   { "第1条", "AIbarPanel", "anchor" },
@@ -7107,7 +7107,7 @@ function refresh()
   if active then U.TuneHighlight(curFr) else U.TuneHide() end
   if banner and bannerBar then
     if active then
-      banner:SetText(L("微调模式"))
+      banner:SetText(L("编辑模式"))
       bannerB:SetText(L("点屏幕上的组件选中"))
       bannerC:SetText(L("当前：") .. L(nameOf(i)))
       bannerBar:Show()
@@ -7165,7 +7165,7 @@ end)
 widgets[#widgets + 1] = function()
   setToggle(bMove, "解锁移动", DB.move)
 end
-modeBtn = mkBtn("微调模式", 122, y - 8, 104, 30, function()
+modeBtn = mkBtn("编辑模式", 122, y - 8, 104, 30, function()
   U.tuneMode = not U.tuneMode
   syn()     -- 让按钮边框跟着亮/灭，别一直绿
 end)
@@ -7188,7 +7188,7 @@ bModReset = mkBtn("重置位置", 230, y - 8, 104, 30, function()
 end)
 U.bModReset = bModReset
 widgets[#widgets + 1] = function()
-  setToggle(modeBtn, "微调模式", U.tuneMode)
+  setToggle(modeBtn, "编辑模式", U.tuneMode)
 end
 y = y - ROW
 
