@@ -5045,28 +5045,32 @@ SlashCmdList["EVALBARCMD"] = function(msg)
   msg = string.gsub(msg, "^%s*(.-)%s*$", "%1")
   if msg == "skin" then DB.skin = not DB.skin
   elseif msg == "rt" then
-    -- 彻底重置：清空存档 → 从默认表重建 → 立即套用，不依赖 ReloadUI
+    -- 彻底重置：清空存档 → 重载，让登录流程按“全新安装”初始化
     local k
     for k in pairs(DB) do DB[k] = nil end
     local dc = _G.AIbarDBC
     if type(dc) == "table" then
       for k in pairs(dc) do dc[k] = nil end
     end
+    DB.__reset = true
+    pcall(SaveVariables, "AIbarDB")
+    pcall(SaveVariables, "AIbarDBC")
+    if type(ReloadUI) == "function" then
+      pcall(ReloadUI)
+      return
+    end
+    -- 客户端没有 ReloadUI：就地按默认表重建并套用
     if type(D) == "table" then
       for k, v in pairs(D) do
         if type(v) == "table" and U.CopyTable then DB[k] = U.CopyTable(v) else DB[k] = v end
       end
     end
-    -- 按首次安装重排布局与模块
     if U.FirstInstallLayout then pcall(U.FirstInstallLayout) end
-    -- 重置也算首次安装：把敌方姓名版打开一次（之后不再干预）
-    if U.EnsureNameplates then U.EnsureNameplates() end
-    DB.npInit = true
     if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
     if U.SyncPanel then pcall(U.SyncPanel) end
     if U.Save then pcall(U.Save, true) end
     if DEFAULT_CHAT_FRAME then
-      DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认设置|r（语言等设置需要 /reload 才生效）")
+      DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认设置|r（客户端无法自动重载，建议手动 /reload）")
     end
     return
   elseif msg == "np on" then
