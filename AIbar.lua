@@ -4397,6 +4397,10 @@ ticker:SetScript("OnUpdate", function()
     U.Refresh()
   end
 
+  if U.layoutRefresh and (U.now or 0) >= U.layoutRefresh then
+    U.layoutRefresh = nil
+    if U.ApplyDefaultLayout then pcall(U.ApplyDefaultLayout) end
+  end
   if U.PendingClamp then
     local pc = U.PendingClamp
     U.PendingClamp = nil
@@ -5045,32 +5049,26 @@ SlashCmdList["EVALBARCMD"] = function(msg)
   msg = string.gsub(msg, "^%s*(.-)%s*$", "%1")
   if msg == "skin" then DB.skin = not DB.skin
   elseif msg == "rt" then
-    -- 彻底重置：清空存档 → 重载，让登录流程按“全新安装”初始化
+    -- 就地重置：清空 → 按默认表重建 → 立刻套用默认布局
     local k
     for k in pairs(DB) do DB[k] = nil end
     local dc = _G.AIbarDBC
     if type(dc) == "table" then
       for k in pairs(dc) do dc[k] = nil end
     end
-    DB.__reset = true
-    pcall(SaveVariables, "AIbarDB")
-    pcall(SaveVariables, "AIbarDBC")
-    if type(ReloadUI) == "function" then
-      pcall(ReloadUI)
-      return
-    end
-    -- 客户端没有 ReloadUI：就地按默认表重建并套用
     if type(D) == "table" then
       for k, v in pairs(D) do
         if type(v) == "table" and U.CopyTable then DB[k] = U.CopyTable(v) else DB[k] = v end
       end
     end
     if U.FirstInstallLayout then pcall(U.FirstInstallLayout) end
+    if U.EnsureNameplates then U.EnsureNameplates() end
+    DB.npInit = true
     if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
     if U.SyncPanel then pcall(U.SyncPanel) end
     if U.Save then pcall(U.Save, true) end
     if DEFAULT_CHAT_FRAME then
-      DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认设置|r（客户端无法自动重载，建议手动 /reload）")
+      DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认设置|r（语言等设置需要 /reload 才生效）")
     end
     return
   elseif msg == "np on" then
@@ -5282,6 +5280,7 @@ loader:SetScript("OnEvent", function()
   if not DB.anchor and not DB.resAnchor and not DB.bar2Anchor then
     U.ApplyDefaultLayout()
     U.BootSkip = true          -- 默认坐标是可信的，跳过启动越界修正
+    U.layoutRefresh = (U.now or 0) + 1.5   -- 尺寸就绪后再排一次，避免职业标压住重载
     -- 动作条 2/3/4 的默认规格：6 列 × 2 行、图标 56
     DB.bars = DB.bars or {}
     local bn
