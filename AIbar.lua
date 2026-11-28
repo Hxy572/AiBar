@@ -5043,6 +5043,10 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     end
     -- 按首次安装重排布局与模块
     if U.FirstInstallLayout then pcall(U.FirstInstallLayout) end
+    -- 重置也算首次安装：把敌方姓名版打开一次（之后不再干预）
+    local okn, curn = pcall(GetCVar, "nameplateShowEnemies")
+    if okn and curn == "0" then pcall(SetCVar, "nameplateShowEnemies", "1") end
+    DB.npInit = true
     if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
     if U.SyncPanel then pcall(U.SyncPanel) end
     if U.Save then pcall(U.Save, true) end
