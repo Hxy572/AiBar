@@ -466,6 +466,37 @@ end
 
 -- 强制落盘：客户端如果提供 SaveVariables()，就能主动把存档写进文件，
 -- 不用等到正常退出（手机上大多是直接杀进程，等不到写盘）。
+-- 放大小地图/世界地图的玩家箭头（1.12 里是 MinimapArrowFrame 这类框体）
+function U.AmplifyArrows(mul)
+  mul = mul or 1.4
+  local n = 0
+  local function big(fr)
+    if not fr or fr.__aiBigArrow or not fr.SetScale then return end
+    fr.__aiBigArrow = true
+    local sc = 1
+    if fr.GetScale then
+      local ok, v = pcall(fr.GetScale, fr)
+      if ok and tonumber(v) then sc = v end
+    end
+    pcall(fr.SetScale, fr, sc * mul)
+    n = n + 1
+  end
+  big(G("MinimapArrowFrame"))
+  local wm = G("WorldMapFrame")
+  if wm and wm.GetChildren then
+    local kids = { wm:GetChildren() }
+    local i
+    for i = 1, #kids do
+      local k = kids[i]
+      local nm = k.GetName and k:GetName()
+      if type(nm) == "string" and string.find(string.lower(nm), "arrow", 1, true) then
+        big(k)
+      end
+    end
+  end
+  return n
+end
+
 function U.SaveSoon()
   U.saveDue = (U.now or 0) + 1.2
 end
@@ -2716,6 +2747,13 @@ function U.KeepThumbstick()
   return true
 end
 
+do
+  local am = CreateFrame("Frame")
+  pcall(am.RegisterEvent, am, "WORLD_MAP_UPDATE")
+  am:SetScript("OnEvent", function()
+    if U.AmplifyArrows then pcall(U.AmplifyArrows) end
+  end)
+end
 do
   local ev = CreateFrame("Frame")
   local list = { "BAG_OPEN", "BAG_UPDATE", "BAG_CLOSE" }
@@ -5343,6 +5381,7 @@ loader:SetScript("OnEvent", function()
   if U.UpdateCasts then pcall(U.UpdateCasts) end
   U.ApplyChatBar()
   U.KeepThumbstick()   -- 先挡掉轮盘的 Hide，之后只靠背包事件兜底
+  if U.AmplifyArrows then pcall(U.AmplifyArrows) end
   U.UpdateTargetClass()
   if U.ScanBagItemTex then U.ScanBagItemTex() end
   U.Refresh()
