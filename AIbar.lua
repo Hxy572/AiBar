@@ -5186,12 +5186,20 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     say("/abc pc　平台模式：自动 / 电脑 / 触屏")
     say("/abc chatbar　聊天框上方快捷频道按钮 开/关")
     say("/abc lock　技能锁定 开/关（非空格不能换，空位仍可加）")
+    say("/abc lang zh|en|auto　界面语言")
+    say("/abc sort　整理背包")
+    say("/abc bag N　第 N 个背包是否参与整理（0=原生背包）")
+    say("/abc keep N　保留前 N 格不整理")
+    say("/abc bags　查看各背包整理开关")
+    say("/abc sortdbg　整理统计（排查用）")
+    say("/abc rt　恢复默认设置（清空存档，不可撤销）")
+    say("/abc np　姓名版相关 CVar 当前值")
     say("操作：空格子左键选技能/宏/物品；有技能短按施放，长按 3 秒或右键换技能")
     say("界面：打开「移动」后拖动各组件；「配置」按钮随时可拖；改动即时生效")
     say("界面：「模块」页关掉哪块就还回原生")
     return
   else
-    say("/abc skin | move | pc | chatbar | lock | lang | macro | help")
+    say("/abc skin | move | pc | chatbar | lock | lang | sort | bag | keep | bags | sortdbg | rt | np | help")
     return
   end
   U.Refresh()
