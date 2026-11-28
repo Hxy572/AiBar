@@ -130,12 +130,23 @@ function P.Bags()
 end
 
 function P.Help()
+  out("—— 检测命令 ——")
   out("/aip arrow　　找小地图/世界地图里的箭头对象")
   out("/aip np　　　 姓名版相关 CVar 当前值")
   out("/aip frame 名字　查框体的层级/尺寸/锚点")
-  out("/aip sortdbg　 背包整理统计（等价 /abc sortdbg）")
+  out("/aip sortdbg　 背包整理统计")
   out("/aip bags　　　 各背包整理开关与整理设置")
-  out("/aip help　　 本帮助")
+  out("—— 主插件命令 ——")
+  out("/ab　　　　　 打开配置面板")
+  out("/abc skin | move | pc | chatbar | lock")
+  out("/abc lang zh|en|auto　界面语言")
+  out("/abc sort　整理背包")
+  out("/abc bag N　第 N 个背包是否参与整理")
+  out("/abc keep N　保留前 N 格不整理")
+  out("/abc bags　查看各背包整理开关")
+  out("/abc sortdbg　整理统计")
+  out("/abc rt　恢复默认设置（清空存档）")
+  out("/abc np　姓名版 CVar")
 end
 
 SLASH_AIBARPROBE1 = "/aip"
