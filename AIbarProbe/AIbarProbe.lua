@@ -105,10 +105,36 @@ function P.Frame(name)
   end
 end
 
+function P.SortDbg()
+  local A = _G.AIbar
+  if not A then out("AiBar 未加载"); return end
+  out("整理统计：" .. tostring(A.sortDbg) ..
+      " moves=" .. tostring(A.sortMoves) ..
+      " skips=" .. tostring(A.sortSkips) ..
+      " running=" .. tostring(A.bagSort ~= nil))
+end
+
+function P.Bags()
+  local DB = _G.AIbarDB
+  if type(DB) ~= "table" then out("没有存档"); return end
+  local list = { "背包1", "背包2", "背包3", "背包4", "背包5" }
+  local skip = DB.sortSkipBags or {}
+  local i
+  for i = 1, 5 do
+    out(list[i] .. " 整理：" .. (skip[i - 1] and "关" or "开"))
+  end
+  out("排序方式：" .. tostring(DB.sortMode or "type") ..
+      "  保留格：" .. tostring(DB.sortKeepSlots or 1) ..
+      "  确认：" .. (DB.sortConfirm ~= false and "开" or "关") ..
+      "  跟随背包：" .. (DB.bagSortFollow and "开" or "关"))
+end
+
 function P.Help()
   out("/aip arrow　　找小地图/世界地图里的箭头对象")
   out("/aip np　　　 姓名版相关 CVar 当前值")
   out("/aip frame 名字　查框体的层级/尺寸/锚点")
+  out("/aip sortdbg　 背包整理统计（等价 /abc sortdbg）")
+  out("/aip bags　　　 各背包整理开关与整理设置")
   out("/aip help　　 本帮助")
 end
 
@@ -119,6 +145,8 @@ SlashCmdList["AIBARPROBE"] = function(msg)
   if msg == "" or msg == "help" then P.Help()
   elseif msg == "arrow" then P.Arrow()
   elseif msg == "np" then P.Np()
+  elseif msg == "sortdbg" then P.SortDbg()
+  elseif msg == "bags" then P.Bags()
   elseif string.sub(msg, 1, 6) == "frame " then P.Frame(string.sub(msg, 7))
   else P.Help() end
 end
