@@ -5027,6 +5027,22 @@ end)()
 SlashCmdList["EVALBARCMD"] = function(msg)
   msg = string.lower(msg or "")
   if msg == "skin" then DB.skin = not DB.skin
+  elseif msg == "rt" then
+    -- 彻底重置：清空所有设置，等同从未安装过（重载后按默认初始化）
+    local k
+    for k in pairs(DB) do DB[k] = nil end
+    local dc = _G.AIbarDBC
+    if type(dc) == "table" then
+      for k in pairs(dc) do dc[k] = nil end
+    end
+    pcall(SaveVariables, "AIbarDB")
+    pcall(SaveVariables, "AIbarDBC")
+    pcall(SaveVariables)
+    if type(DefaultChatFrame) ~= "nil" and DEFAULT_CHAT_FRAME then
+      DEFAULT_CHAT_FRAME:AddMessage("|cffff6666AiBar 已重置为默认，正在重载…|r")
+    end
+    if type(ReloadUI) == "function" then ReloadUI() end
+    return
   elseif msg == "sort" then U.BagSortStart(); return
   elseif msg == "sortdbg" then
     say("整理统计：" .. tostring(U.sortDbg) .. " moves=" .. tostring(U.sortMoves) ..
