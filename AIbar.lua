@@ -4337,6 +4337,8 @@ ticker:SetScript("OnUpdate", function()
   -- 长按 3 秒、各处节拍累加都用这个 dt，避免毫秒单位把 5 秒存档算成每帧一次。
   local dt = arg1 or 0
   if dt > 1 then dt = dt / 1000 end
+  -- 二分排查用：/abc light core 可整块停掉主循环
+  if U.off and U.off.core then return end
   -- 从后台切回时时间会跳变：取消待定的长按，避免自动弹出技能选择框
   if dt > 1 then
     U.pressSlot = nil
