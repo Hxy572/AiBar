@@ -4334,6 +4334,11 @@ ticker:SetScript("OnUpdate", function()
     U.saveDue = nil
     U.Save(true)
   end
+  if not DB.castOn then
+    local cs, ct = U.castSelf, U.castTarget
+    if cs and cs.IsShown and cs:IsShown() then pcall(cs.Hide, cs) end
+    if ct and ct.IsShown and ct:IsShown() then pcall(ct.Hide, ct) end
+  end
   if U.pressSlot then
     -- 切回前台前就按下的，一律作废，不再补开选择框
     if (U.pressT or 0) < (U.resumeAt or 0) then
@@ -6837,7 +6842,13 @@ local function modBtn(label, key, x, w)
     if DB[key] == nil then DB[key] = true end   -- 默认开的字段，第一次点 = 关
     DB[key] = not DB[key]
     -- 老字段跟着同步，避免两个开关说法不一
-    if key == "modCast" then DB.castOn = DB.modCast end
+    if key == "modCast" then
+      DB.castOn = DB.modCast
+      if DB.castOn == false then
+        if U.castSelf then pcall(U.castSelf.Hide, U.castSelf) end
+        if U.castTarget then pcall(U.castTarget.Hide, U.castTarget) end
+      end
+    end
     if key == "modRes" then DB.resOn = DB.modRes end
     if key == "sortBtn" and U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
     if key == "classBar" then
