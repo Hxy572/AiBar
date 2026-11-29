@@ -4434,8 +4434,10 @@ ticker:SetScript("OnUpdate", function()
     if U.stealthTick > 0.2 then
       U.stealthTick = 0
       U.stealthTries = U.stealthTries - 1
-      resetTexCache()
-      U.Refresh(true)
+      if DB.modBar ~= false then
+        resetTexCache()
+        U.Refresh(true)
+      end
       if U.RefreshExtra then pcall(U.RefreshExtra) end
     end
   end
@@ -5321,7 +5323,7 @@ auraEv:SetScript("OnEvent", function()
   local st, changed = U.RefreshStealth()
   if changed and st ~= wasStealth then
     wasStealth = st
-    if not U.stSkip then
+    if not U.stSkip and DB.modBar ~= false then
       resetTexCache()
       U.Refresh(true)   -- 潜行换页只换图标，不做整条重排
     end
