@@ -2788,7 +2788,21 @@ function U.KeepThumbstick()
   local f = G("LeftThumbstick")
   if not f then return false end
   U.thumbFrame = f
-  -- 轮盘完全交给客户端：不拦 Hide、不主动 Show，避免和输入态抢
+  -- 拦截 Hide，但必须兼容客户端用“点调用”LeftThumbstick.Hide()（self 为 nil）的情况，
+  -- 否则客户端内部报错会中断输入框的初始化，表现为聊天框一闪就被关。
+  if not f.__aiOrigHide then f.__aiOrigHide = f.Hide end
+  if not f.__aiHidePatched then
+    f.__aiHidePatched = true
+    f.Hide = function(self)
+      self = self or f
+      local eb = G("ChatFrame1EditBox")
+      if eb and eb.IsShown and eb:IsShown() then
+        if f.__aiOrigHide then pcall(f.__aiOrigHide, self) end
+        return
+      end
+      -- 背包打开期间不隐藏轮盘
+    end
+  end
   return true
 end
 
