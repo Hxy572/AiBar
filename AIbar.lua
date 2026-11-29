@@ -4431,7 +4431,7 @@ ticker:SetScript("OnUpdate", function()
   -- 动作条/技能变化：整帧只刷新一次，而且只换图标文字，不做宠物条/职业条重挂
   if (U.stealthTries or 0) > 0 then
     U.stealthTick = (U.stealthTick or 0) + dt
-    if U.stealthTick > 0.15 then
+    if U.stealthTick > 0.2 then
       U.stealthTick = 0
       U.stealthTries = U.stealthTries - 1
       resetTexCache()
@@ -5328,7 +5328,7 @@ auraEv:SetScript("OnEvent", function()
     -- 进出潜行后立刻重算染色，别等 0.1/0.3 秒的节拍
     if U.UpdateTint then pcall(U.UpdateTint) end
     if U.RefreshExtra then pcall(U.RefreshExtra) end
-    U.stealthTries = 6   -- 客户端换图标有延迟：0.9 秒内再补刷几次
+    U.stealthTries = 2   -- 客户端换图标有延迟：只补刷两次，避免首次进潜行反复整条重算
   end
 end)
 
