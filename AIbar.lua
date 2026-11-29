@@ -4403,6 +4403,21 @@ ticker:SetScript("OnUpdate", function()
     U.saveDue = nil
     U.Save(true)
   end
+  -- 输入框打开时收起轮盘，避免边打字边移动；关闭后按需恢复
+  U.ebAcc = (U.ebAcc or 0) + dt
+  if U.ebAcc > 0.15 then
+    U.ebAcc = 0
+    local eb = G("ChatFrame1EditBox")
+    local shown = eb and eb.IsShown and eb:IsShown() and true or false
+    local f = G("LeftThumbstick")
+    if shown and not U.ebWas then
+      U.ebWas = true
+      if f and f.Hide then pcall(f.Hide, f) end
+    elseif not shown and U.ebWas then
+      U.ebWas = false
+      if f and U.BagOpen and U.BagOpen() and f.Show then pcall(f.Show, f) end
+    end
+  end
   if not DB.castOn then
     local cs, ct = U.castSelf, U.castTarget
     if cs and cs.IsShown and cs:IsShown() then pcall(cs.Hide, cs) end
