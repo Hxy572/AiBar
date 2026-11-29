@@ -2777,33 +2777,104 @@ function hideUtilNative()
   end
 end
 
--- 移动轮盘（LeftThumbstick）：开背包时客户端把它 Hide 掉，轮盘就没了。
--- 两层兜底：
---   1) 挡掉它的 Hide —— Lua 层的隐藏就永远不会生效，零开销；
---   2) 只在开背包相关事件（BAG_OPEN / BAG_UPDATE / BAG_CLOSE）里补一次 Show，
---      平时不做任何轮询检查。
--- 层级不动：轮盘留在客户端原本的层里，任务/对话等窗口照常画在它上面，
--- 不会像之前抬到 DIALOG 那样盖住别的面板。
-function U.KeepThumbstick()
+local EB_NAMES = { "ChatFrame1EditBox", "ChatFrame2EditBox", "ChatFrameEditBox" }
+U.ebFrames = {}
+
+local function findEditBox()
+  local i
+  for i = 1, #EB_NAMES do
+    local eb = U.ebFrames[i]
+    if not eb then
+      eb = G(EB_NAMES[i])
+      U.ebFrames[i] = eb
+    end
+    if eb and eb.IsShown and eb:IsShown() then return eb end
+  end
+end
+
+function U.InputOpen()
+  if type(ChatEdit_GetActiveWindow) == "function" then
+    local ok, eb = pcall(ChatEdit_GetActiveWindow)
+    if ok and eb and eb.IsShown and eb:IsShown() then return true end
+  end
+  return findEditBox() ~= nil
+end
+
+function U.LinkMode()
+  U.linkMode = true
+  U.ThumbSync()
+end
+
+function U.HookChatOpen()
+  if U.__chatHook or type(ChatFrame_OpenChat) ~= "function" then return end
+  U.__chatHook = true
+  local orig = ChatFrame_OpenChat
+  ChatFrame_OpenChat = function(...)
+    local a, b, c = orig(...)
+    if U.BagOpen and U.BagOpen() then U.LinkMode() end
+    return a, b, c
+  end
+end
+
+function U.ThumbSync()
+  local f = G("LeftThumbstick")
+  if not f then return end
+  local bag = U.BagOpen and U.BagOpen()
+  local input = U.InputOpen()
+  if not bag then
+    if not (U.linkMode or U.thumbHid) then return end
+    U.linkMode, U.linkSeen, U.thumbHid = nil, nil, nil
+    if input then return end
+    if f.IsShown and not f:IsShown() then pcall(f.Show, f) end
+    if f.EnableMouse then pcall(f.EnableMouse, f, true) end
+    return
+  end
+  if U.linkMode then
+    if input then
+      U.linkSeen = true
+    elseif U.linkSeen then
+      U.linkMode, U.linkSeen = nil, nil
+    end
+  end
+  local hide = (U.linkMode or input) and true or false
+  if hide then
+    if f.IsShown and f:IsShown() then
+      U.thumbHid = true
+      pcall(f.Hide, f)
+    end
+  elseif f.IsShown and not f:IsShown() then
+    pcall(f.Show, f)
+  end
+  if f.EnableMouse then pcall(f.EnableMouse, f, not hide) end
+  if not hide then U.thumbHid = nil end
+end
+
+function U.KeepThumb()
   local f = G("LeftThumbstick")
   if not f then return false end
-  U.thumbFrame = f
-  -- 拦截 Hide，但必须兼容客户端用“点调用”LeftThumbstick.Hide()（self 为 nil）的情况，
-  -- 否则客户端内部报错会中断输入框的初始化，表现为聊天框一闪就被关。
   if not f.__aiOrigHide then f.__aiOrigHide = f.Hide end
   if not f.__aiHidePatched then
     f.__aiHidePatched = true
     f.Hide = function(self)
       self = self or f
-      local eb = G("ChatFrame1EditBox")
-      if eb and eb.IsShown and eb:IsShown() then
-        if f.__aiOrigHide then pcall(f.__aiOrigHide, self) end
-        return
-      end
-      -- 背包打开期间不隐藏轮盘
+      if U.BagOpen and U.BagOpen() and not U.InputOpen() and not U.linkMode then return end
+      local hide = self.__aiOrigHide or f.__aiOrigHide
+      if hide then pcall(hide, self) end
     end
   end
+  U.ThumbSync()
   return true
+end
+
+do
+  local ev = CreateFrame("Frame")
+  local list = { "BAG_OPEN", "BAG_UPDATE", "BAG_CLOSE" }
+  local i
+  for i = 1, #list do pcall(ev.RegisterEvent, ev, list[i]) end
+  ev:SetScript("OnEvent", function()
+    U.KeepThumb()
+  end)
+  U.thumbEv = ev
 end
 
 do
@@ -2813,55 +2884,6 @@ do
     if U.AmplifyArrows then pcall(U.AmplifyArrows) end
   end)
 end
--- 只在背包打开期间挡住轮盘的 Hide；聊天输入框出现时放行，避免输入框被秒关
-function U.SuppressThumbHide(on)
-  local f = G("LeftThumbstick")
-  if not f then return end
-  if on then
-    if not f.__aiOrigHide then f.__aiOrigHide = f.Hide end
-    if not f.__aiHidePatched then
-      f.__aiHidePatched = true
-      f.Hide = function(self)
-        local eb = G("ChatFrame1EditBox")
-        if eb and eb.IsShown and eb:IsShown() then
-          if self.__aiOrigHide then return self.__aiOrigHide(self) end
-          return
-        end
-        -- 背包开着：不隐藏轮盘
-      end
-    end
-    if f.Show then pcall(f.Show, f) end
-  else
-    if f.__aiHidePatched then
-      if f.__aiOrigHide then f.Hide = f.__aiOrigHide end
-      f.__aiHidePatched = nil
-    end
-    U.KeepThumbstick()
-  end
-end
-
-do
-  local ev = CreateFrame("Frame")
-  local list = { "BAG_OPEN", "BAG_UPDATE", "BAG_CLOSE" }
-  local i
-  for i = 1, #list do pcall(ev.RegisterEvent, ev, list[i]) end
-  ev:SetScript("OnEvent", function()
-    U.KeepThumbstick()
-  end)
-  U.thumbEvent = ev
-end
-
--- 背包开着时客户端会 Hide 轮盘；不动它的 Hide，只在这段时间里补 Show。
--- 聊天输入框出现时客户端要隐藏轮盘来切输入态，这里必须让路。
-function U.KeepThumbWhileBag()
-  local f = G("LeftThumbstick")
-  if not f then return end
-  local eb = G("ChatFrame1EditBox")
-  if eb and eb.IsShown and eb:IsShown() then return end
-  if not U.BagOpen or not U.BagOpen() then return end
-  if f.IsShown and not f:IsShown() and f.Show then pcall(f.Show, f) end
-end
-
 function U.PlaceHandle(h, f, gap)
   if not h or not f then return end
   local H = UIParent:GetHeight()
@@ -4417,21 +4439,6 @@ ticker:SetScript("OnUpdate", function()
     U.saveDue = nil
     U.Save(true)
   end
-  -- 输入框打开时收起轮盘，避免边打字边移动；关闭后按需恢复
-  U.ebAcc = (U.ebAcc or 0) + dt
-  if U.ebAcc > 0.15 then
-    U.ebAcc = 0
-    local eb = G("ChatFrame1EditBox")
-    local shown = eb and eb.IsShown and eb:IsShown() and true or false
-    local f = G("LeftThumbstick")
-    if shown and not U.ebWas then
-      U.ebWas = true
-      if f and f.Hide then pcall(f.Hide, f) end
-    elseif not shown and U.ebWas then
-      U.ebWas = false
-      if f and U.BagOpen and U.BagOpen() and f.Show then pcall(f.Show, f) end
-    end
-  end
   if not DB.castOn then
     local cs, ct = U.castSelf, U.castTarget
     if cs and cs.IsShown and cs:IsShown() then pcall(cs.Hide, cs) end
@@ -4491,6 +4498,13 @@ ticker:SetScript("OnUpdate", function()
         U.ApplyClassBar()
       end
     end
+  end
+
+  U.ebAcc = (U.ebAcc or 0) + dt
+  if U.ebAcc > 0.2 then
+    U.ebAcc = 0
+    if U.BagOpen and U.BagOpen() then U.ThumbSync() end
+    if not U.__chatHook then U.HookChatOpen() end
   end
 
   if U.tipHideAt and now >= U.tipHideAt then
@@ -4872,11 +4886,6 @@ SLASH_EVALBARCMD1 = "/abc"
 local function say(t)
   DEFAULT_CHAT_FRAME:AddMessage("|cff7CECFFAiBar|r " .. U.L(t))
 end
-
--- ---------- 触屏摇杆（移动轮盘）诊断 ----------
--- 客户端自带的移动轮盘不在 AIbar 里，开背包时是"被隐藏"还是"被盖住"、
--- 以及它到底有没有暴露成 Lua 框体，都只能到运行时去看：
--- 全帧枚举在这个客户端上要一两秒，所以只在手动敲命令时跑。
 
 -- 统一的队伍角色判断：团队/小队、队长/团长、团队助理
 function U.GroupRole()
@@ -5525,7 +5534,8 @@ loader:SetScript("OnEvent", function()
   U.ApplyCastAnchors()
   if U.UpdateCasts then pcall(U.UpdateCasts) end
   U.ApplyChatBar()
-  U.KeepThumbstick()   -- 先挡掉轮盘的 Hide，之后只靠背包事件兜底
+  U.KeepThumb()
+  U.HookChatOpen()
   if U.AmplifyArrows then pcall(U.AmplifyArrows) end
   U.UpdateTargetClass()
   if U.ScanBagItemTex then U.ScanBagItemTex() end

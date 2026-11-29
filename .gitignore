@@ -1,3 +1,13 @@
 *.zip
 *.bak
 _archive/
+dist/
+HANDOVER.md
+icon.png
+layout-mock.png
+selftest.lua
+stub.lua
+test-layout.lua
+test-thumb.lua
+aibar/
+AIbarProbe/
