@@ -2802,12 +2802,47 @@ do
     if U.AmplifyArrows then pcall(U.AmplifyArrows) end
   end)
 end
+-- 只在背包打开期间挡住轮盘的 Hide；聊天输入框出现时放行，避免输入框被秒关
+function U.SuppressThumbHide(on)
+  local f = G("LeftThumbstick")
+  if not f then return end
+  if on then
+    if not f.__aiOrigHide then f.__aiOrigHide = f.Hide end
+    if not f.__aiHidePatched then
+      f.__aiHidePatched = true
+      f.Hide = function(self)
+        local eb = G("ChatFrame1EditBox")
+        if eb and eb.IsShown and eb:IsShown() then
+          if self.__aiOrigHide then return self.__aiOrigHide(self) end
+          return
+        end
+        -- 背包开着：不隐藏轮盘
+      end
+    end
+    if f.Show then pcall(f.Show, f) end
+  else
+    if f.__aiHidePatched then
+      if f.__aiOrigHide then f.Hide = f.__aiOrigHide end
+      f.__aiHidePatched = nil
+    end
+    U.KeepThumbstick()
+  end
+end
+
 do
   local ev = CreateFrame("Frame")
   local list = { "BAG_OPEN", "BAG_UPDATE", "BAG_CLOSE" }
   local i
   for i = 1, #list do pcall(ev.RegisterEvent, ev, list[i]) end
-  ev:SetScript("OnEvent", function() U.KeepThumbstick() end)
+  ev:SetScript("OnEvent", function()
+    if event == "BAG_OPEN" then
+      U.SuppressThumbHide(true)
+    elseif event == "BAG_CLOSE" then
+      U.SuppressThumbHide(false)
+    else
+      U.KeepThumbstick()
+    end
+  end)
   U.thumbEvent = ev
 end
 
