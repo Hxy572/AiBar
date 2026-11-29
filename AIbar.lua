@@ -521,6 +521,27 @@ function U.AmplifyArrows(mul)
   return n
 end
 
+-- 预加载潜行页（第 7 页）的 12 张图标：首次进出潜行时客户端要现读贴图，会卡几秒
+function U.PreloadStealthIcons()
+  if U.preStealthDone then return end
+  U.preStealthDone = true
+  if type(GetActionTexture) ~= "function" then return end
+  local t = U.preStealthTex
+  if not t then
+    local f = CreateFrame("Frame", "AIbarPreTex", UIParent)
+    f:Hide()
+    t = f:CreateTexture(nil, "ARTWORK")
+    t:Hide()
+    U.preStealthTex = t
+  end
+  local base = 72   -- 第 7 页
+  local i
+  for i = 1, 12 do
+    local tex = GetActionTexture(base + i)
+    if tex then pcall(t.SetTexture, t, tex) end
+  end
+end
+
 function U.SaveSoon()
   U.saveDue = (U.now or 0) + 1.2
 end
@@ -4499,6 +4520,9 @@ ticker:SetScript("OnUpdate", function()
     if not (U.off and U.off.mods) and (U.modDirty or now >= (U.modNext or 0)) then
       U.modDirty = nil
       U.modNext = now + 15
+      if not U.preStealthDone and U.PreloadStealthIcons then
+        pcall(U.PreloadStealthIcons)
+      end
       if not U.arrowDone and U.AmplifyArrows then
         local an = U.AmplifyArrows()
         if an and an > 0 then U.arrowDone = true end
