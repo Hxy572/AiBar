@@ -6861,6 +6861,15 @@ local function modBtn(label, key, x, w)
     if key == "markOn" and U.ApplyMarks then U.ApplyMarks() end
     U.Geo = true
     U.ApplyModules()
+    if key == "modBar" and DB.modBar ~= false then
+      -- 重新打开动作条：按存档锚点强制重排，恢复副条/聊天栏，不用等重载
+      U.modBarOn = nil
+      if U.Refresh then pcall(U.Refresh, true) end
+      if U.ApplyCastAnchors then pcall(U.ApplyCastAnchors) end
+      if U.ApplyChatBar then pcall(U.ApplyChatBar) end
+      if U.UpdateChatBarVis then pcall(U.UpdateChatBarVis) end
+      if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
+    end
     touch()
   end)
   if key == "classBar" and U.HasClassBar and not U.HasClassBar() then
