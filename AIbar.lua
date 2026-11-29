@@ -3074,7 +3074,8 @@ function U.ApplyModules()
   if DB.modCast ~= false then
     for i = 1, #CASTN do U.Kill(G(CASTN[i])) end
   else
-    for i = 1, #CASTN do U.Revive(G(CASTN[i])) end
+    -- 和职业栏一样：只解除压制（恢复 Show），不主动显示原生条、之后也不干预
+    for i = 1, #CASTN do U.Unkill(G(CASTN[i])) end
     if U.castSelf then U.castSelf:Hide() end
     if U.castTarget then U.castTarget:Hide() end
   end
