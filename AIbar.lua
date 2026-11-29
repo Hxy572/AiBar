@@ -1421,6 +1421,7 @@ for i = 1, COUNT do
     if arg1 == "LeftButton" then U.pressSlot = U.SlotOf(this.idx) end
   end)
   b:SetScript("OnClick", function()
+    if U.pressBlock and (U.now or 0) < U.pressBlock then return end
     local fresh = U.pressFresh
     U.pressFresh = nil
     if this.suppress then this.suppress = nil U.pressSlot = nil return end
@@ -1577,6 +1578,7 @@ local function makeExtraButton(parent, slot, name)
     if arg1 == "LeftButton" then U.pressSlot = this.slot end
   end)
   b:SetScript("OnClick", function()
+    if U.pressBlock and (U.now or 0) < U.pressBlock then return end
     local fresh = U.pressFresh
     U.pressFresh = nil
     U.pressSlot = nil
@@ -4282,6 +4284,7 @@ ticker:SetScript("OnUpdate", function()
     U.pressSlot = nil
     U.pressT = U.now or 0
     U.pressBlock = (U.now or 0) + 0.8
+    U.resumeAt = U.now or 0
     dt = 0.05
   end
   U.now = (U.now or 0) + dt
@@ -4333,7 +4336,11 @@ ticker:SetScript("OnUpdate", function()
     U.Save(true)
   end
   if U.pressSlot then
-    if U.now - (U.pressT or 0) >= 3 then
+    -- 切回前台前就按下的，一律作废，不再补开选择框
+    if (U.pressT or 0) < (U.resumeAt or 0) then
+      U.pressSlot = nil
+      U.pressFresh = nil
+    elseif U.now - (U.pressT or 0) >= 3 then
       local ps = U.pressSlot
       U.pressSlot = nil
       if ps and GetActionTexture(ps) and not DB.skillLock then
