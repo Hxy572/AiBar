@@ -2767,10 +2767,9 @@ function U.KeepThumbstick()
   local f = G("LeftThumbstick")
   if not f then return false end
   U.thumbFrame = f
-  if not U.thumbKept then
-    U.thumbKept = true
-    if f.Hide then f.Hide = function() end end
-  end
+  -- 不再覆盖 Hide：客户端在聊天输入/键盘弹出时会主动隐藏轮盘，覆盖后输入框会被立刻关掉
+  local eb = G("ChatFrame1EditBox")
+  if eb and eb.IsShown and eb:IsShown() then return true end
   if f.IsShown and not f:IsShown() and f.Show then pcall(f.Show, f) end
   return true
 end
