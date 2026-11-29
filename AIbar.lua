@@ -2788,7 +2788,7 @@ function U.KeepThumbstick()
   local f = G("LeftThumbstick")
   if not f then return false end
   U.thumbFrame = f
-  -- 不再覆盖 Hide：客户端在聊天输入/键盘弹出时会主动隐藏轮盘，覆盖后输入框会被立刻关掉
+  U.SuppressThumbHide(true)
   local eb = G("ChatFrame1EditBox")
   if eb and eb.IsShown and eb:IsShown() then return true end
   if f.IsShown and not f:IsShown() and f.Show then pcall(f.Show, f) end
@@ -2835,13 +2835,7 @@ do
   local i
   for i = 1, #list do pcall(ev.RegisterEvent, ev, list[i]) end
   ev:SetScript("OnEvent", function()
-    if event == "BAG_OPEN" then
-      U.SuppressThumbHide(true)
-    elseif event == "BAG_CLOSE" then
-      U.SuppressThumbHide(false)
-    else
-      U.KeepThumbstick()
-    end
+    U.KeepThumbstick()
   end)
   U.thumbEvent = ev
 end
