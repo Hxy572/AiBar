@@ -2788,9 +2788,7 @@ function U.KeepThumbstick()
   local f = G("LeftThumbstick")
   if not f then return false end
   U.thumbFrame = f
-  local eb = G("ChatFrame1EditBox")
-  if eb and eb.IsShown and eb:IsShown() then return true end
-  if f.IsShown and not f:IsShown() and f.Show then pcall(f.Show, f) end
+  -- 轮盘完全交给客户端：不拦 Hide、不主动 Show，避免和输入态抢
   return true
 end
 
@@ -4405,7 +4403,6 @@ ticker:SetScript("OnUpdate", function()
     U.saveDue = nil
     U.Save(true)
   end
-  if U.KeepThumbWhileBag then U.KeepThumbWhileBag() end
   if not DB.castOn then
     local cs, ct = U.castSelf, U.castTarget
     if cs and cs.IsShown and cs:IsShown() then pcall(cs.Hide, cs) end
