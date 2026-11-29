@@ -3072,7 +3072,12 @@ function U.ApplyModules()
     for q = 1, #patFrames do U.Unkill(patFrames[q]) end
     local e
     for e = 1, #EXTRA do U.Unkill(G(EXTRA[e])) end
-    U.Unkill(G("MainMenuBar"))
+    local mmb = G("MainMenuBar")
+    if mmb then
+      U.Unkill(mmb)
+      -- 关模块必须把原生主条还回屏幕
+      if mmb.Show then pcall(mmb.Show, mmb) end
+    end
     -- 主条默认是显示的：把 1~12 格显出来即可
     for j = 1, 12 do
       local b = G("ActionButton" .. j)
