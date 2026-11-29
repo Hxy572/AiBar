@@ -1,120 +1,117 @@
 # AiBar 交接文档
 
-更新：2026-11-28 · 当前代码提交 `5e1d588`（1.0.6 已重发）
+更新：2026-11-29 · 版本 **1.0.7** · 代码提交 `cd8b0b4`（本地领先已发布版本若干修复）
 
-## 1. 项目是什么
+## 1. 项目
 
-WoW 1.12（Interface 11200）触屏动作条插件，给 Android 端 Emberveil 客户端用。
-插件名 `AIbar`，文件夹必须叫 `AIbar`，命令 `/ab` 打开配置，`/abc` 看帮助。
+WoW 1.12（Interface 11200）触屏动作条插件，给 Android 端 Azeroth/Emberveil 类客户端用。
+插件名 `AIbar`，文件夹必须叫 `AIbar`；`/ab` 打开配置面板，`/abc` 查看命令帮助。
 
-## 2. 当前状态（重要）
+## 2. 当前状态
 
-- 版本：**1.0.6**（TOC 内写死，不要随手改）
-- 面板：**4 标签页**（动作条/资源条/施法条/模块），语言键在底栏
-- 宠物条：**原生宠物条**，自绘宠物条代码已全部删除
-- 面板重做、微调模式、全英文、启动/贴图优化已合入 1.0.6
+- 版本号：**1.0.7**（`AIbar.toc` 与面板标题一致）
+- 面板：4 标签页（动作条 / 资源条 / 施法条 / 模块），底栏 首次安装 / ZH / EN / 关闭
+- 「微调模式」已改名「**编辑模式**」，分组标题「编辑」
+- 编辑模式布局：米字型，5/10/20/40 围在方向键四角，行距 30
+- 背包整理：整理按钮（跟随背包/可拖动/双击确认）、整理设置面板、`/abc sort*` 命令
+- 独立检测插件 `AIbarProbe`（`/aip ...`），与主插件分开打包
 
-## 3. 文件结构
+## 3. 文件
 
 ```
 /root/workspace/
-  AIbar.lua        主代码（约 5900 行，Lua 5.1）
-  AIbar.toc        清单（Interface 11200 / Version 1.0.6 / SavedVariables AIbarDB, AIbarDBC）
-  tex/*.tga        边框、职业图标、标记等贴图
-  selftest.lua     自检（22 项）
-  stub.lua         自检用 WoW API 桩
-  test-layout.lua  布局模拟
-  README.md        说明
-  aibar/           历史测试副本（不用管）
+  AIbar.lua          主插件（~6800 行 Lua 5.1）
+  AIbar.toc          清单：Interface 11200 / Version 1.0.7 / SavedVariables AIbarDB, AIbarDBC
+  tex/*.tga          边框、职业图标、标记、读条等
+  AIbarProbe/        检测插件（AIbarProbe.lua/.toc）
+  stub.lua           自检桩
+  selftest.lua       自检（22 项）
+  test-layout.lua    布局模拟
+  README.md          对外说明
 ```
 
 ## 4. 构建 / 验证
 
 ```bash
 cd /root/workspace
-luac5.1 -p AIbar.lua          # 语法
-lua5.1 selftest.lua           # 应输出「通过 22 项，失败 0 项」
+luac5.1 -p AIbar.lua        # 语法
+lua5.1 selftest.lua         # 必须「通过 22 项，失败 0 项」
+lua5.1 /tmp/fuzz.lua        # 400 次随机点击（脚本在 /tmp，重装系统会丢）
 ```
 
-打包（打完必须检查包内文件权限，否则游戏读不到 TOC、插件列表不显示）：
+打包（**只有用户说“打包/发包”才执行**）：
 
 ```bash
-chmod 644 AIbar.lua AIbar.toc
 rm -rf /tmp/pack && mkdir -p /tmp/pack/AIbar/tex
 cp AIbar.lua AIbar.toc /tmp/pack/AIbar/ && cp tex/*.tga /tmp/pack/AIbar/tex/
-chmod -R a+rX /tmp/pack/AIbar
-rm -f /sdcard/Download/DSH-Go/AiBar-1.0.6.zip
-(cd /tmp/pack && zip -qrD /sdcard/Download/DSH-Go/AiBar-1.0.6.zip AIbar)
-unzip -l /sdcard/Download/DSH-Go/AiBar-1.0.6.zip | head   # 确认结构 AIbar/AIbar.toc
+chmod -R a+rX /tmp/pack
+rm -f /sdcard/Download/DSH-Go/AiBar-1.0.7.zip
+(cd /tmp/pack && zip -qrD /sdcard/Download/DSH-Go/AiBar-1.0.7.zip AIbar)
+cp /sdcard/Download/DSH-Go/AiBar-1.0.7.zip /sdcard/Download/DSH-Go/1.0.7/
+md5sum /sdcard/Download/DSH-Go/AiBar-1.0.7.zip
 ```
 
-游戏内安装路径：`Interface/AddOns/AIbar/AIbar.toc`（不要多套一层目录）。
-
-## 5. GitHub
-
-- 仓库：https://github.com/Hxy572/AiBar
-- `main` 分支 = 本仓库 master 推送
-- 发布：https://github.com/Hxy572/AiBar/releases/tag/1.0.6
-  - 资产：`AiBar-1.0.6.zip`、`AiBar.zip`
-  - 直链：https://github.com/Hxy572/AiBar/releases/download/1.0.6/AiBar-1.0.6.zip
-- 令牌：`/root/.aibar-token`（40 位 PAT，**不要打印、不要提交**）
-- 本地 `.git/config` 的 remote URL 里内嵌了令牌，交接或开源前务必去掉：
+检测插件单独打包：
 
 ```bash
-cd /root/workspace
-git remote set-url origin https://github.com/Hxy572/AiBar.git
+mkdir -p /tmp/probe/AIbarProbe && cp AIbarProbe/* /tmp/probe/AIbarProbe/
+(cd /tmp/probe && zip -qrD /sdcard/Download/DSH-Go/AIbarProbe.zip AIbarProbe)
 ```
 
-- 上传流程（令牌从文件读，别贴到终端历史里）：
+## 5. 命令
 
-```bash
-TOKEN=$(cat /root/.aibar-token)
-git push origin master:main
-# 发布资产用 GitHub REST API：
-#   1) POST /repos/Hxy572/AiBar/releases  (tag_name=版本号)
-#   2) POST <upload_url>?name=AiBar-1.0.6.zip
-#   3) 若标签指向旧提交，PATCH /repos/Hxy572/AiBar/git/refs/tags/<tag> force=true
-```
+主插件 `/abc`：
+- `skin` 背景开关 / `move` 移动模式 / `pc` 平台模式 / `chatbar` 聊天快捷栏 / `lock` 技能锁定
+- `lang zh|en|auto`
+- `sort` 整理背包 / `bag N` 背包筛选 / `keep N` 保留格 / `bags` 查看设置 / `sortdbg` 整理统计
+- `rt` 恢复默认（清空 AIbarDB/DBC 后按首装重建）
+- `np` 姓名版 CVar 值 / `np on` 强制打开
+- `light all|on|<模块>` 分项开关（`core` 可停主循环，二分排查用）
+- `help`
 
-- 注意：github.com:443 偶尔连不上（api.github.com 正常），push 失败重试即可。
+检测插件 `/aip`：`arrow`（找小地图/世界地图箭头对象）、`np`、`frame 名字`、`sortdbg`、`bags`、`help`
 
-## 6. 代码约定（踩过的坑）
+## 6. 关键实现点
 
-- Lua 5.1，**单个 chunk 最多 200 个 local**。已多次触顶，新增顶层表/函数一律挂到 `U.*`，不要加 local。
-- 客户端 `GetTime()` 不可靠：节拍用 ticker 的 dt 累加到 `U.now`，别直接依赖 GetTime。
-- `GetLeft/GetBottom` 在部分情况不可靠：避免用它们做位置判定，尽量按存档坐标计算。
-- 贴图/字体串**没有 `SetScale`**：调用前判断 `obj.SetScale`，否则会弹红字。
-- 框体类型可能是 `userdata`，遍历 `_G` 时必须 `type(v)=="table" or type(v)=="userdata"`，否则对数字全局取索引会崩。
-- 存档白名单在 `KEYS`（约第 50 行）：**新增任何持久化字段必须加进 KEYS**，否则重登丢失（历史上多次因此出 bug）。
-- 坐标锚点统一用 `BOTTOMLEFT` 存绝对坐标；`RIGHT/TOP` 锚点偏移是负数，别拿 `-100` 当越界阈值。
-- 事件/动画：`MakeDraggable` 会覆盖 `OnMouseDown/OnMouseUp`，动画脚本要**在 MakeDraggable 之后**再挂。
-- 原生宠物条：曾经自绘过，问题很多（点击、方框、层级），最终**删掉自绘、恢复原生**；要再动先想清楚。
+- `U.NUDGE`：16 个可调对象；整理 = 13，职业标/聊天/标记 = 14/15/16
+- 编辑模式：`U.tuneMode`、`U.tuneSelect`、catch 框、名称标签（层级与各自框体一致）
+- 面板 `OnHide` 会退出编辑模式并 `U.Save(true)`；`U.SyncPanel` 刷新按钮态
+- 存档：账号级 `AIbarDB` + 角色级 `AIbarDBC` + 镜像表，`U.Restore` 取 seq 最大者；`KEYS` 白名单
+- 首装分支：先写 `DB.bars`/`DB.icon=72` 再 `ApplyDefaultLayout`，1.5 秒后 `layoutRefresh` 再排一次
+- 整理：`U.BagSortBags` 按已装备背包（不看 IsShown）+ `sortSkipBags` 过滤；`plan` 从背包1依次填充；保留格冻结；炉石固定第1格；每次点按内部最多 8 轮收敛
+- 职业栏：仅 WARRIOR/ROGUE/DRUID 显示；其它职业连原生 `ShapeshiftBarFrame` 一起隐藏
+- 施法条模块关：`U.Unkill` 原生条（不主动 Show）+ 隐藏自己两条 + 主循环兜底
+- 动作条模块关：`U.Unkill` ActionButton/Extra/MainMenuBar，并显示 MainMenuBar（工具栏在其中）
+- 模块重开：`U.lastSig = nil` 强制 `layout()`，否则格子全叠在屏幕底部中间
+- 轮盘：覆盖 `LeftThumbstick.Hide` 时**必须兼容点调用**（`self` 可能为 nil），否则会打断聊天输入框初始化
 
-## 7. 已完成功能（当前版本）
+## 7. 已知问题 / 待验证
 
-- 4 条动作条（bar1 跟随姿态页 1–12，其余固定 13–48）
-- 资源条（能量/连击/自己/目标/宠物/碎片）、施法条、职业条、跳跃/目标快捷按钮（RL）
-- 聊天快捷栏（说/喊/会/队/团/数字/骰/设），可隐藏
-- 标记条、飘字、背包/邮件增强相关联动
-- 配置面板：4 页（动作条/资源条/施法条/模块），全页统一 4 列网格（14/98/182/266，宽 80），参数数值右对齐贴 -/+；ZH/EN 语言键在底部（首次安装与关闭之间），「其他」页已删除
-  - 「动作条」页 = 基本（背板/锁定技能/重置位置）+ 布局（选条 + 四项参数 + 显示第2/3/4条）
-  - 「资源条」页 = 显示（背景/锁定/仅战斗）+ 模块（7 个模块键选一）+ 调节区四行（缩放 / 高度 / 宽度 / 透明度，各带 −+）+ 右列四键（启 / 文 / 上 / 下，逐行对齐）
-  - 「施法条」页 = 上排（自己施法条 / 目标施法条 / 预览，预览两条一起）+ 宽高（跟随所选）+ 下排（重置位置 / 锁定 / 反转）
-  - 「模块」页 = 模块开关（12 个，含 跳跃/目标）+ 微调：平时只有 解锁移动 / 微调模式；开模式后每个可点组件都浮名字牌（选中的更大更亮），选中项套加粗金边（TOOLTIP 层、向内覆盖），面板里展开 3×3 十字格（四角步进 5/10/20/40，四边方向键，中间当前对象），屏幕正中显示 40px 的「微调模式…」提示
-- 窗口检测（打开背包/技能书等隐藏聊天栏）—— 名单式，不做泛化扫描
-- 自检 22 项
+1. **背包打开时保留轮盘 + 聊天输入框可用**：最新做法是拦截 `Hide`（兼容点调用、输入框显示时放行）。用户正在测试，是否两个需求同时成立未确认。
+2. 首次进潜行卡顿：已做登录后预加载第 7 页图标、补刷 6→2、模块关闭时跳过潜行刷新；`MainMenuBar` 不再整体隐藏（会带走客户端工具栏），是否仍卡未确认。
+3. 小地图/世界地图箭头放大：检测到 `MinimapArrowFrame` 只是外壳，引擎绘制，插件缩放无效；方案已暂停。
+4. 聊天/表情宏冷却：做过又按要求撤回，未保留。
+5. 1.0.7 已发布，但本地代码比发布资产新（若再次发布需同步 tag 与资产）。
 
-## 8. 已知问题 / 待办
+## 8. 发布 / 上传
 
-1. 面板按钮多、无分组（这次尝试优化但效果不好已全部回退，需求仍成立：常用/高级分组）
-2. 跨姿态页的 bar1 与固定槽 2/3/4 表现不同，用户曾疑惑"不同步"
-3. GitHub 源码与发布包一致，但历史提交较乱，勿逐条对照
-4. 上传前记得检查包内权限 644
-5. 微调模式只能点屏幕上看得见的组件：没启用的第2/3/4条、跳/目等要先在模块开关里打开；职业标要目标框在屏幕上（无徽标时退到目标框本体）
+- 仓库：`Hxy572/AiBar`，token 在 `/root/.aibar-token`
+- **只有用户明确说“上传”才推**
+- `git push` 走 github.com:443 经常网络失败，可重试；`api.github.com` / `uploads.github.com` 通常可达
+- 替换发布资产：先 `DELETE /repos/.../releases/assets/{id}`（返回 204 无 body），再 `POST https://uploads.github.com/repos/Hxy572/AiBar/releases/{id}/assets?name=...`
+- 发布 1.0.7：release id `461837118`
 
-## 9. 交付物位置
+## 9. 用户偏好（务必遵守）
 
-- 线上包：https://github.com/Hxy572/AiBar/releases/tag/1.0.6
-- 本地包：`/sdcard/Download/DSH-Go/AiBar-1.0.6.zip`（MD5 `20ad6db6849fa8de2f429786042d3484`）
-- 旧包：`/sdcard/Download/DSH-Go/AiBar-1.0.0.zip`
-- 备份标签：`aibar-1.0.6-petbar`（含自绘宠物条的最后一版，仅备查）
+- 中文、简短；先给结论
+- **不要自动打包**，不要自动上传
+- 大改动先讲方案 / 先给示意图，确认后再写
+- 覆盖/退回前先备份旧包（用户要求过）
+- 改功能前先讲清逻辑，避免“试一版看一版”
+- 不喜欢插件干扰客户端原生行为（关模块要彻底还原原生）
+
+## 10. 环境
+
+- proot Ubuntu，无可用沙箱后端：bash 一律用 `danger-full-access` 并写一句理由
+- 手机存储 `/sdcard`；产出放 `/sdcard/Download/DSH-Go/`
+- 没有 curl，网络请求用 python3 urllib
