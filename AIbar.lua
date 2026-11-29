@@ -2788,7 +2788,6 @@ function U.KeepThumbstick()
   local f = G("LeftThumbstick")
   if not f then return false end
   U.thumbFrame = f
-  U.SuppressThumbHide(true)
   local eb = G("ChatFrame1EditBox")
   if eb and eb.IsShown and eb:IsShown() then return true end
   if f.IsShown and not f:IsShown() and f.Show then pcall(f.Show, f) end
@@ -2838,6 +2837,17 @@ do
     U.KeepThumbstick()
   end)
   U.thumbEvent = ev
+end
+
+-- 背包开着时客户端会 Hide 轮盘；不动它的 Hide，只在这段时间里补 Show。
+-- 聊天输入框出现时客户端要隐藏轮盘来切输入态，这里必须让路。
+function U.KeepThumbWhileBag()
+  local f = G("LeftThumbstick")
+  if not f then return end
+  local eb = G("ChatFrame1EditBox")
+  if eb and eb.IsShown and eb:IsShown() then return end
+  if not U.BagOpen or not U.BagOpen() then return end
+  if f.IsShown and not f:IsShown() and f.Show then pcall(f.Show, f) end
 end
 
 function U.PlaceHandle(h, f, gap)
@@ -4395,6 +4405,7 @@ ticker:SetScript("OnUpdate", function()
     U.saveDue = nil
     U.Save(true)
   end
+  if U.KeepThumbWhileBag then U.KeepThumbWhileBag() end
   if not DB.castOn then
     local cs, ct = U.castSelf, U.castTarget
     if cs and cs.IsShown and cs:IsShown() then pcall(cs.Hide, cs) end
