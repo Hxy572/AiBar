@@ -2868,6 +2868,8 @@ function U.ApplyNative()
     local fr = G(EXTRA[e])
     if fr then U.Kill(fr) end
   end
+  -- 原生主条容器也压掉：只藏 12 个按钮时，客户端切潜行页仍会去加载它们的新图标
+  U.Kill(G("MainMenuBar"))
 end
 
 -- 模块开关：关掉某项就把原生相关 UI 还回去
@@ -3070,6 +3072,7 @@ function U.ApplyModules()
     for q = 1, #patFrames do U.Unkill(patFrames[q]) end
     local e
     for e = 1, #EXTRA do U.Unkill(G(EXTRA[e])) end
+    U.Unkill(G("MainMenuBar"))
     -- 主条默认是显示的：把 1~12 格显出来即可
     for j = 1, 12 do
       local b = G("ActionButton" .. j)
