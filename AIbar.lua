@@ -6864,6 +6864,7 @@ local function modBtn(label, key, x, w)
     if key == "modBar" and DB.modBar ~= false then
       -- 重新打开动作条：按存档锚点强制重排，恢复副条/聊天栏，不用等重载
       U.modBarOn = nil
+      U.lastSig = nil          -- 强制 layout() 重排格子，否则签名没变会跳过
       -- 先按存档把主面板重新锚好，再排格子，避免在隐藏状态下算出来的位置
       local pnl0 = G("AIbarPanel")
       if pnl0 and type(DB.anchor) == "table" and DB.anchor[1] then
