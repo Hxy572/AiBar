@@ -6864,6 +6864,12 @@ local function modBtn(label, key, x, w)
     if key == "modBar" and DB.modBar ~= false then
       -- 重新打开动作条：按存档锚点强制重排，恢复副条/聊天栏，不用等重载
       U.modBarOn = nil
+      -- 先按存档把主面板重新锚好，再排格子，避免在隐藏状态下算出来的位置
+      local pnl0 = G("AIbarPanel")
+      if pnl0 and type(DB.anchor) == "table" and DB.anchor[1] then
+        pnl0:ClearAllPoints()
+        pnl0:SetPoint(DB.anchor[1], UIParent, DB.anchor[2], DB.anchor[3], DB.anchor[4])
+      end
       if U.Refresh then pcall(U.Refresh, true) end
       if U.ApplyCastAnchors then pcall(U.ApplyCastAnchors) end
       if U.ApplyChatBar then pcall(U.ApplyChatBar) end
