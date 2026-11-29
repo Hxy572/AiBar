@@ -2868,8 +2868,8 @@ function U.ApplyNative()
     local fr = G(EXTRA[e])
     if fr then U.Kill(fr) end
   end
-  -- 原生主条容器也压掉：只藏 12 个按钮时，客户端切潜行页仍会去加载它们的新图标
-  U.Kill(G("MainMenuBar"))
+  -- 不要压整条 MainMenuBar：它下面还挂着客户端工具栏（角色/技能等按钮）
+  -- 只隐藏 12 个动作按钮，其余交给客户端
 end
 
 -- 模块开关：关掉某项就把原生相关 UI 还回去
