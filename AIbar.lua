@@ -6176,7 +6176,7 @@ p:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
 local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 title:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -10)
 local function titleText()
-  return "|cffd8c081" .. L("AiBar 配置") .. "|r |cff888888v1.0.8 by Hxy|r"
+  return "|cffd8c081" .. L("AiBar 配置") .. "|r |cff888888v1.0.7 by Hxy|r"
 end
 title:SetText(titleText())
 U.regI18n(function() title:SetText(titleText()) end)
