@@ -16,8 +16,8 @@ AIbarDB = AIbarDB or {}
 AIbarDBC = AIbarDBC or {}
 local DB = AIbarDB
 local D = { cols = 6, icon = 72, gap = 8, skin = false,
-            move = false, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortStartBag = 0, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
-            jumpOn = true, targetOn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
+            move = false, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortStartBag = 0, hideEmpty = false, hideMacroName = false, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
+            jumpOn = true, targetOn = true, auxOn = true, funcBtn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
             resOn = true, resScale = 1, resWidth = 200, resBg = true, resCombatOnly = false, resAlpha = 1, 
             resOrder = { "power", "combo", "self", "target", "pet", "shard" },
             resH = { power = 12, combo = 14, self = 11, target = 11, pet = 11, shard = 14 },
@@ -40,10 +40,10 @@ end
 if type(DB.resTxt) ~= "table" then DB.resTxt = {} end
 if DB.resTxt.shard == nil then DB.resTxt.shard = true end
 
-local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortConfirm", "bagSortFollow", "sortSkipBags", "sortStartBag", "bagSortAnchor", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
+local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortConfirm", "bagSortFollow", "sortSkipBags", "sortStartBag", "bagSortAnchor", "hideEmpty", "hideMacroName", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
                "npInit", "rlButton", "cfgBtn", "sortBtn", "anchor", "rlAnchor", "bagSortAnchor", "cfgAnchor",
                "classBar", "classScale", "classAnchor", "cfgScale",
-               "jumpOn", "targetOn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
+               "jumpOn", "targetOn", "auxOn", "funcBtn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
                "resOn", "resScale", "resWidth", "resBg", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
                "resPower", "resSwing", "resCombo", "resSelf", "resTarget",
                "resPet", "resShard", "nudgeSel", "tuneSel", "finCache", "pcMode", "slotItem", "slotName", "itemNames", "lootAnchor",
@@ -84,7 +84,7 @@ local LOC = {
     ["目大"] = "Target+", ["目小"] = "Target-", ["目标"] = "Target",
     ["目标反转"] = "Reverse target", ["锁定"] = "Lock",
     ["锁定技能"] = "Lock", ["预览"] = "Preview",
-    ["预览目标"] = "Preview target", ["重置位置"] = "Reset",
+    ["预览目标"] = "Preview target", ["重置位置"] = "Reset", ["重置"] = "Reset",
     ["重置施法条位置"] = "Reset cast pos",
     ["第1条"] = "Bar 1", ["第2条"] = "Bar 2", ["第3条"] = "Bar 3", ["第4条"] = "Bar 4",
     ["辅助按钮"] = "Utility", ["职业栏"] = "Class bar", ["配置按钮"] = "Config",
@@ -112,8 +112,12 @@ local LOC = {
     ["聊天"] = "Chat", ["跳按钮"] = "Jump button", ["目标按钮"] = "Target button",
     ["用方向键移动"] = "arrow keys to move",
     ["语言"] = "Language", ["自动"] = "Auto",
-    ["每行几个"] = "Columns", ["格子数量"] = "Slots",
+    ["每行数量"] = "Columns", ["每行几个"] = "Columns", ["格子数量"] = "Slots",
     ["图标尺寸"] = "Icon size", ["格子间距"] = "Grid gap",
+    ["隐藏空位"] = "Hide empty", ["隐藏宏名"] = "Hide macro",
+    ["说明"] = "Help", ["上一页"] = "Prev", ["下一页"] = "Next", ["简洁"] = "Compact", ["快捷键"] = "Hotkey",
+    ["左键：打开菜单选 Shift / Ctrl / Alt / 右键"] = "Left click: pick Shift / Ctrl / Alt / Right-click", ["常开"] = "Always", ["打开"] = "On", ["关闭"] = "Off", ["关闭选择"] = "Cancel",
+    ["隐藏"] = "Hide", ["显示"] = "Show",
     ["职业标"] = "Class mark", ["标记"] = "Marks",
     ["聊天栏"] = "Chat bar", ["标记栏"] = "Marks bar",
     ["启用"] = "Enable", ["文字高度"] = "Text height",
@@ -1115,6 +1119,211 @@ local boxTarget = utilUnit("target", "Interface\\Icons\\Ability_Hunter_SniperSho
   end
 end)
 
+-- ---------- 目按钮：在附近、面向范围内的敌人之间切换 ----------
+-- 有可点名牌的客户端（FrameXMLMobile）按“屏幕距离 + 朝向”排序；
+-- 没有名牌就退回客户端的就近选择 + 循环。
+function U.IsMeleeClass()
+  local c = U.PlayerClass and U.PlayerClass() or ""
+  local melee = {
+    ["战士"] = true, ["warrior"] = true,
+    ["盗贼"] = true, ["rogue"] = true,
+    ["圣骑士"] = true, ["paladin"] = true,
+  }
+  return melee[c] == true
+end
+
+-- 距离上限：能用 CheckInteractDistance 就按档位判断，拿不到距离的客户端返回 true
+function U.InTargetRange(unit)
+  if type(CheckInteractDistance) ~= "function" then return true end
+  local melee = U.IsMeleeClass and U.IsMeleeClass()
+  local ok
+  if melee then
+    ok = CheckInteractDistance(unit, 2)   -- 约 11 码
+    if not ok then ok = CheckInteractDistance(unit, 3) end
+  else
+    ok = CheckInteractDistance(unit, 1)   -- 约 28 码
+  end
+  return ok and true or false
+end
+
+function U.FrontTargets()
+  local list = {}
+  local i
+  for i = 1, 40 do
+    local p = G("NamePlate" .. i)
+    if p and p.unit and p.IsShown and p:IsShown() then
+      local u = p.unit
+      local can = (type(UnitCanAttack) == "function") and select(2, pcall(UnitCanAttack, "player", u))
+      local dead = (type(UnitIsDead) == "function") and select(2, pcall(UnitIsDead, u))
+      local near = true
+      if CheckInteractDistance and pcall and select then
+        local okr, r = pcall(U.InTargetRange, u)
+        if okr then near = r end
+      end
+      if can and not dead and near then
+        local cx, cy = p:GetCenter()
+        if cx and cy then
+          list[#list + 1] = { unit = u, x = cx, y = cy }
+        end
+      end
+    end
+  end
+  if #list == 0 then return list end
+  local sw, sh = U.VisibleRect()
+  sw = sw or 1024
+  sh = sh or 768
+  local melee = U.IsMeleeClass and U.IsMeleeClass()
+  local i2
+  for i2 = 1, #list do
+    local e = list[i2]
+    local dx = e.x - sw / 2
+    local dy = e.y - sh / 2
+    -- 纵向：越靠屏幕下沿越近（贴脸），越靠上越远
+    local closeness = dy / (sh / 2)          -- -1 顶部(远) .. 1 底部(贴脸)
+    local facing = math.abs(dx) / (sw / 2)   -- 0 正中 .. 1 边缘
+    if melee then
+      -- 近战：面向范围放宽，越近越优先
+      e.front = facing <= 0.55
+      e.score = facing * 80 + (0.6 - closeness) * 45
+    else
+      -- 远程：面向内 > 有距离（不贴脸） > 居中
+      e.front = facing <= 0.30
+      local score = facing * 100
+      if not e.front then score = score + 60 end
+      if closeness > 0.35 then
+        score = score + 80                                   -- 贴脸：猎人有死区
+      elseif closeness < -0.9 then
+        score = score + 25                                   -- 太远（顶到屏幕外）
+      end
+      e.score = score
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.front ~= b.front then return a.front end
+    return a.score < b.score
+  end)
+  return list
+end
+
+function U.TargetKey(u)
+  u = u or "target"
+  if type(UnitGUID) == "function" then
+    local g = UnitGUID(u)
+    if g then return g end
+  end
+  if type(UnitName) == "function" then return UnitName(u) end
+end
+
+function U.TargetLockVisual()
+  local b = G("AIbarUtiltarget")
+  local btn = b and b.btn
+  if not btn then return end
+  if btn.label and btn.label.SetText then
+    pcall(btn.label.SetText, btn.label, U.lockedTarget and "锁" or "目")
+  end
+  if btn.frameArt and btn.frameArt.SetVertexColor then
+    if U.lockedTarget then
+      pcall(btn.frameArt.SetVertexColor, btn.frameArt, 1, 0.35, 0.25)
+    else
+      pcall(btn.frameArt.SetVertexColor, btn.frameArt, 1, 1, 1)
+    end
+  end
+end
+
+function U.ToggleTargetLock()
+  if U.lockedTarget then
+    U.lockedTarget = nil
+  elseif type(UnitExists) == "function" and UnitExists("target") then
+    U.lockedTarget = U.TargetKey("target")
+  end
+  U.TargetLockVisual()
+end
+
+function U.DoTargetAct()
+  -- 锁定目标：只要还活着且是敌人，就不切换
+  if U.lockedTarget then
+    local same = false
+    if type(UnitExists) == "function" and UnitExists("target") then
+      same = (U.TargetKey("target") == U.lockedTarget)
+    end
+    local dead = (type(UnitIsDead) == "function") and UnitIsDead("target")
+    local can = (type(UnitCanAttack) == "function") and UnitCanAttack("player", "target")
+    if same and not dead and can then return end
+    U.lockedTarget = nil
+    U.TargetLockVisual()
+  end
+  -- 当前目标死亡 / 友善 / 不存在时，都视为“需要重新选目标”
+  local valid = false
+  if type(UnitExists) == "function" and UnitExists("target") then
+    local canAtk = (type(UnitCanAttack) == "function") and UnitCanAttack("player", "target")
+    local dead = (type(UnitIsDead) == "function") and UnitIsDead("target")
+    valid = canAtk and not dead
+  end
+  local list = U.FrontTargets()
+  if #list > 0 then
+    if not valid then
+      if type(TargetUnit) == "function" then pcall(TargetUnit, list[1].unit) end
+      return
+    end
+    local cur = (type(UnitGUID) == "function") and UnitGUID("target") or nil
+    local idx
+    local i
+    for i = 1, #list do
+      local g = (type(UnitGUID) == "function") and UnitGUID(list[i].unit) or nil
+      if cur and g and g == cur then idx = i break end
+    end
+    local pick
+    if idx and idx < #list then
+      pick = list[idx + 1]
+    else
+      pick = list[1]
+    end
+    if pick and type(TargetUnit) == "function" then
+      pcall(TargetUnit, pick.unit)
+      return
+    end
+  end
+  if type(TargetNearestEnemy) ~= "function" then return end
+  local hasT = (type(UnitExists) == "function") and UnitExists("target")
+  if not hasT then
+    pcall(TargetNearestEnemy)
+    -- 最近的也不在距离内就别选
+    if type(UnitExists) == "function" and UnitExists("target") and not U.InTargetRange("target") then
+      if type(ClearTarget) == "function" then pcall(ClearTarget) end
+    end
+    return
+  end
+  local before = (type(UnitGUID) == "function" and UnitGUID("target")) or (UnitName and UnitName("target"))
+  local i
+  for i = 1, 6 do
+    pcall(TargetNearestEnemy)
+    local after = (type(UnitGUID) == "function" and UnitGUID("target")) or (UnitName and UnitName("target"))
+    if after ~= before then return end
+  end
+  if type(ClearTarget) == "function" then pcall(ClearTarget) end
+  pcall(TargetNearestEnemy)
+end
+
+do
+  local btn = boxTarget.btn
+  local pressAt, suppress = nil, false
+  btn:RegisterForClicks("LeftButtonUp")
+  btn:SetScript("OnMouseDown", function() pressAt = GetTime() end)
+  btn:SetScript("OnMouseUp", function() pressAt = nil end)
+  btn:SetScript("OnUpdate", function()
+    if pressAt and (GetTime() - pressAt) >= 0.5 then
+      pressAt = nil
+      suppress = true
+      U.ToggleTargetLock()
+    end
+  end)
+  btn:SetScript("OnClick", function()
+    if suppress then suppress = false return end
+    U.Flash(btn)
+    U.DoTargetAct()
+  end)
+end
+
 -- ---------- 职业资源监控（模块化） ----------
 local resF = lowFrame(CreateFrame("Frame", "AIbarRes", UIParent))
 resF:SetFrameStrata("BACKGROUND")
@@ -1571,6 +1780,7 @@ local function makeExtraButton(parent, slot, name)
   b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   local fr = b:CreateTexture(nil, "OVERLAY")
   fr:SetAllPoints(b); fr:SetTexture(BORDER)
+  b.frameArt = fr
 
   b.cdArt = b:CreateTexture(nil, "ARTWORK")
   b.cdArt:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -1816,11 +2026,25 @@ local function updateExtra()
           local emptyTxt = ""
           if b.__emptyT ~= emptyTxt then b.__emptyT = emptyTxt; b.empty:SetText(emptyTxt) end
 
+          if tex then
+            if b.frameArt then b.frameArt:Show() end
+            if b.slotNum then b.slotNum:Show() end
+          elseif DB.hideEmpty then
+            if b.frameArt then b.frameArt:Hide() end
+            if b.slotNum then b.slotNum:Hide() end
+            if b.cnt then b.cnt:SetText("") end
+            if b.macro then b.macro:Hide() end
+          else
+            if b.frameArt then b.frameArt:Show() end
+            if b.slotNum then b.slotNum:Show() end
+          end
+
           local mt = ""
           if type(GetActionText) == "function" then
             local t = GetActionText(b.slot)
             if type(t) == "string" and t ~= "" then mt = utf8sub(t, 6) end
           end
+          if DB.hideMacroName or (DB.hideEmpty and not tex) then mt = "" end
           if b.macroLast ~= mt then
             b.macroLast = mt
             b.macro:SetText(mt)
@@ -1918,12 +2142,24 @@ function U.Refresh(light)
         b.__tint = nil
       end
       b.icon:Show()
+      if b.frameArt then b.frameArt:Show() end
+      if b.slotNum then b.slotNum:Show() end
       if b.__emptyT ~= "" then b.__emptyT = ""; b.empty:SetText("") end
     else
       -- 空格子只隐藏、不清纹理：从空页（潜行第 7 页）切回来时
       -- 不用再让客户端重新加载 12 张图标，首次切回不会顿一下
       b.icon:Hide()
       if b.__emptyT ~= "" then b.__emptyT = ""; b.empty:SetText("") end
+      if DB.hideEmpty then
+        if b.frameArt then b.frameArt:Hide() end
+        if b.slotNum then b.slotNum:Hide() end
+        if b.macro then b.macro:Hide() end
+        if b.count then b.count:SetText("") end
+        if b.cd then b.cd:SetText("") end
+      else
+        if b.frameArt then b.frameArt:Show() end
+        if b.slotNum and DB.showSlotNum ~= false then b.slotNum:Show() end
+      end
     end
     cachedTex[j] = tex
     local txt = ""
@@ -1931,6 +2167,7 @@ function U.Refresh(light)
       local t = GetActionText(a)
       if type(t) == "string" and t ~= "" then txt = utf8sub(t, 6) end
     end
+    if DB.hideMacroName then txt = "" end
     if txt ~= cachedMacro[j] then
       cachedMacro[j] = txt
       b.macro:SetText(txt)
@@ -2193,9 +2430,17 @@ local function placeUnit(box, on, anchor, defY, scale)
   else
     box:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, defY)
   end
+  local cfgF = G("AIbarConfig")
+  local moveShow = DB.move and cfgF and cfgF:IsShown() and DB.modUtil ~= false
   if on and DB.modUtil ~= false then
     box:Show()
+    if box.SetAlpha then pcall(box.SetAlpha, box, 1) end
     if DB.move then box.handle:Show() else box.handle:Hide() end
+  elseif moveShow then
+    -- 移动模式下即使隐藏也半透明显示，方便拖位置（同资源条）
+    box:Show()
+    if box.SetAlpha then pcall(box.SetAlpha, box, 0.3) end
+    box.handle:Show()
   else
     box:Hide()
     box.handle:Hide()
@@ -2203,8 +2448,8 @@ local function placeUnit(box, on, anchor, defY, scale)
 end
 
 function U.ApplyUtil()
-  placeUnit(boxJump, DB.jumpOn, DB.jumpAnchor, 300, DB.jumpScale)
-  placeUnit(boxTarget, DB.targetOn, DB.targetAnchor, 210, DB.targetScale)
+  placeUnit(boxJump, DB.auxOn ~= false and DB.jumpOn ~= false, DB.jumpAnchor, 300, DB.jumpScale)
+  placeUnit(boxTarget, DB.auxOn ~= false and DB.targetOn ~= false, DB.targetAnchor, 210, DB.targetScale)
 end
 
 
@@ -3222,15 +3467,32 @@ function U.ApplyModules()
   local rf = G("AIbarRes")
   if rf and (DB.modRes == false or DB.resOn == false) then rf:Hide() end
 
+  -- 修饰键功能按钮（MobileMod）：模块页「功能」开关控制
+  if type(U_MobileModShow) == "function" then
+    pcall(U_MobileModShow, DB.funcBtn ~= false)
+  end
+
   -- 辅助按钮（跳 / 目标）：受“辅助按钮”模块和各自开关控制
   local uj, ut, rlb = G("AIbarUtiljump"), G("AIbarUtiltarget"), G("AIbarRL")
   local utilOn = DB.modUtil ~= false
+  local cfgU = G("AIbarConfig")
+  local moveShowU = DB.move and cfgU and cfgU:IsShown() and utilOn
   local function showUtil(x, on)
     if not x then return end
-    if utilOn and on ~= false then x:Show() else x:Hide() end
+    if utilOn and on ~= false then
+      x:Show()
+      if x.SetAlpha then pcall(x.SetAlpha, x, 1) end
+    elseif moveShowU then
+      x:Show()
+      if x.SetAlpha then pcall(x.SetAlpha, x, 0.3) end
+      if x.handle then x.handle:Show() end
+    else
+      x:Hide()
+      if x.handle then x.handle:Hide() end
+    end
   end
-  showUtil(uj, DB.jumpOn)
-  showUtil(ut, DB.targetOn)
+  showUtil(uj, DB.auxOn ~= false and DB.jumpOn ~= false)
+  showUtil(ut, DB.auxOn ~= false and DB.targetOn ~= false)
   -- RL 独立：不再随“辅助按钮”模块一起关掉；位置每次应用时同步
   if rlb then
     rlb:ClearAllPoints()
@@ -3624,7 +3886,15 @@ do
   b.lbl = t
   U.MakeDraggable(b, b, {
     canDrag = function() return true end,
-    drop = function(pt, relf, rp, x, y) DB.bagSortAnchor = { pt, rp, x, y } end,
+    drop = function(pt, relf, rp, x, y)
+      local l, bb = b:GetLeft(), b:GetBottom()
+      if l and bb then
+        DB.bagSortAnchor = { "BOTTOMLEFT", "BOTTOMLEFT", l, bb }
+      else
+        DB.bagSortAnchor = { pt, rp, x, y }
+      end
+      if U.tuneRefresh then pcall(U.tuneRefresh) end
+    end,
     onClick = function()
       U.sortPress = (U.now or 0) + 0.15
       if U.bagSort then
@@ -3650,6 +3920,7 @@ do
   })
   b:SetScript("OnEnter", function() this:SetBackdropColor(0.24, 0.22, 0.19, 0.98) end)
   b:SetScript("OnLeave", function() this:SetBackdropColor(0.16, 0.15, 0.14, 0.95) end)
+  b:Hide()
   U.bagSortBtn = b
 end
 
@@ -3864,11 +4135,14 @@ function U.ApplyBagSortBtn()
   if DB.sortBtn == false then b:Hide(); return end
   b:ClearAllPoints()
   local a = DB.bagSortAnchor
-  if DB.bagSortFollow and not U.BagOpen() then
+  if U.IsDragging and U.IsDragging(b) then return end
+  local editSelNow = U.tuneMode and (DB.tuneSel or 1) == #U.NUDGE
+  if DB.bagSortFollow and not U.BagOpen() and not editSelNow then
     b:Hide()
     return
   end
-  if a then
+  if type(a) == "table" and type(a[1]) == "string" and type(a[2]) == "string"
+     and type(a[3]) == "number" and type(a[4]) == "number" then
     b:SetPoint(a[1], UIParent, a[2], a[3], a[4])
   else
     local dy, rlH = U.DefaultRLTop()
@@ -3881,6 +4155,15 @@ function U.ApplyBagSortBtn()
   if U.sortArm and (U.now or 0) > (U.sortUntil or 0) then U.sortArm = nil end
   b.lbl:SetText(U.L(U.sortArm and "再次确认" or "整理"))
   b:Show()
+  if b.SetAlpha then pcall(b.SetAlpha, b, 1) end
+  if b.EnableMouse then pcall(b.EnableMouse, b, true) end
+  -- 老存档里可能存的是 CENTER/TOPRIGHT 之类的相对点，统一改存绝对坐标，避免“框锁在中间”
+  if type(a) == "table" and a[1] and a[1] ~= "BOTTOMLEFT" then
+    local l2, b2 = b:GetLeft(), b:GetBottom()
+    if l2 and b2 then
+      DB.bagSortAnchor = { "BOTTOMLEFT", "BOTTOMLEFT", l2, b2 }
+    end
+  end
 end
 
 function U.SetMovable(on)
@@ -4272,13 +4555,13 @@ local function paintSweep(b, now)
 end
 
 local function swingSpeedNow()
-  if swingSpeed then return swingSpeed end
-  local sp = 2
+  -- 优先用客户端给的攻速（含加速效果），拿不到再退回实测平均
   if type(UnitAttackSpeed) == "function" then
     local ok, v = pcall(UnitAttackSpeed, "player")
-    if ok and type(v) == "number" and v > 0.2 then sp = v end
+    if ok and type(v) == "number" and v > 0.5 and v < 5 then return v end
   end
-  return sp
+  if swingSpeed then return swingSpeed end
+  return 2
 end
 
 function U.UpdateAnim()
@@ -4300,6 +4583,11 @@ function U.UpdateAnim()
     if swingOn then
       el = now - swingT
       if el < 0 then el = 0 end
+      -- 事件丢了也不要一直卡满：超过一个攻速周期就自动重开
+      if el > speed + 0.3 then
+        swingT = now
+        el = 0
+      end
       if el > speed then el = speed end
     end
     U.swingRemain = speed - el
@@ -6306,7 +6594,11 @@ end
 -- ---------- 微调高亮：选中的组件在外面套一圈闪的金边 ----------
 do
   local hl = CreateFrame("Frame", "AIbarTuneHL", UIParent)
+  -- 金框必须在面板之上，否则组件被拖到面板范围内就“消失”了；
+  -- 光框不吃鼠标，所以不会挡住真实按钮的点击
   if hl.SetFrameStrata then hl:SetFrameStrata("TOOLTIP") end
+  if hl.SetFrameLevel then hl:SetFrameLevel(90) end
+  if hl.EnableMouse then pcall(hl.EnableMouse, hl, false) end
   hl:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -6328,6 +6620,15 @@ function U.TuneHide()
   if U.tuneHL then U.tuneHL:Hide() end
 end
 
+-- 组件索引 -> 名字（金框中间显示用）
+function U.TuneName(i)
+  if not i then return nil end
+  if U.NUDGE and U.NUDGE[i] then return U.NUDGE[i][1] end
+  local extra = { "职业标", "聊天按钮", "标记" }
+  local k = i - #(U.NUDGE or {})
+  return extra[k]
+end
+
 -- 取框体在屏幕上的 BOTTOMLEFT + 宽高（拿不到就返回 nil）
 function U.TuneRect(fr)
   if not fr or not fr.GetLeft then return nil end
@@ -6342,15 +6643,53 @@ function U.TuneRect(fr)
 end
 
 -- 把高亮框套到目标上；拿不到坐标就藏起来
-function U.TuneHighlight(fr)
+-- 组件隐藏时按存档锚点算位置，保证编辑模式还能看到金框
+function U.TuneRectByAnchor(fr, key)
+  if not fr or not key then return nil end
+  local a = DB[key]
+  if type(a) ~= "table" or type(a[3]) ~= "number" or type(a[4]) ~= "number" then
+    if key ~= "bagSortAnchor" then return nil end
+    local uw = (UIParent.GetWidth and UIParent:GetWidth()) or 1024
+    local uh = (UIParent.GetHeight and UIParent:GetHeight()) or 768
+    local w2 = (fr.GetWidth and fr:GetWidth()) or 56
+    local h2 = (fr.GetHeight and fr:GetHeight()) or 56
+    if w2 < 40 then w2 = 56 end
+    if h2 < 40 then h2 = 56 end
+    return uw - 140 - w2, uh - 180 - h2, w2, h2
+  end
+  local w = (fr.GetWidth and fr:GetWidth()) or 40
+  local h = (fr.GetHeight and fr:GetHeight()) or 40
+  if not w or not h or w <= 0 or h <= 0 then w, h = 54, 54 end
+  -- 组件隐藏时框体常被算成 1px：按按钮实际大小兜底，别画出一个小点
+  if w < 40 then w = 54 end
+  if h < 40 then h = 54 end
+  local l, b
+  local pt = a[1]
+  if pt == "BOTTOMLEFT" then l, b = a[3], a[4]
+  elseif pt == "CENTER" then l, b = a[3] - w / 2, a[4] - h / 2
+  elseif pt == "BOTTOMRIGHT" then l, b = a[3] - w, a[4]
+  elseif pt == "TOPLEFT" then l, b = a[3], a[4] - h
+  elseif pt == "TOPRIGHT" then l, b = a[3] - w, a[4] - h
+  else return nil end
+  return l, b, w, h
+end
+
+function U.TuneHighlight(fr, idx)
   local hl = U.tuneHL
-  if not hl then return end
-  local l, b, w, h = U.TuneRect(fr)
+  if not hl or U.tuneDragging then return end
+  local l, b, w, h
+  if fr and fr:IsShown() then
+    l, b, w, h = U.TuneRect(fr)
+  end
+  if not l and idx and U.NUDGE and U.NUDGE[idx] then
+    l, b, w, h = U.TuneRectByAnchor(fr, U.NUDGE[idx][3])
+  end
   if not l then U.TuneHide(); return end
   hl:ClearAllPoints()
   hl:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 2, b - 2)
   hl:SetWidth(w + 4)
   hl:SetHeight(h + 4)
+  if hl.txt then hl.txt:SetText(U.L(U.TuneName(idx) or "")) end
   hl:Show()
 end
 
@@ -6391,7 +6730,7 @@ p:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
 local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 title:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -10)
 local function titleText()
-  return "|cffd8c081" .. L("AiBar 配置") .. "|r |cff888888v1.0.7 by Hxy|r"
+  return "|cffd8c081" .. L("AiBar 配置") .. "|r |cff888888v1.0.8 by Hxy|r"
 end
 title:SetText(titleText())
 U.regI18n(function() title:SetText(titleText()) end)
@@ -6626,28 +6965,85 @@ end
 curTab = 1
 local y = TOP
 
--- 整页统一 4 列：14 / 98 / 182 / 266，宽 80，跨板块也对齐
-section("基本", y); y = y - SGAP
-
-local bSkin = mkBtn("背景", 14, y - 8, 80, 30, function() DB.skin = not DB.skin; touch() end)
-local bLockSkill = mkBtn("锁定技能", 98, y - 8, 80, 30, function()
-  DB.skillLock = not DB.skillLock
-  touch()
-end)
-widgets[#widgets + 1] = function()
-  setToggle(bLockSkill, "锁定技能", DB.skillLock)
-end
-y = y - ROW
-section("布局", y); y = y - SGAP
+-- 行1：选哪条
 local barSel = {}
 local bi
 for bi = 1, 4 do
-  barSel[bi] = mkBtn("第" .. bi .. "条", 14 + (bi - 1) * 84, y - 12, 80, 28, function()
+  barSel[bi] = mkBtn("第" .. bi .. "条", 14 + (bi - 1) * 84, y - 10, 80, 28, function()
     DB.curBar = bi
     touch()
   end)
 end
 y = y - ROW
+
+local function stepperCfg(yy, label, field, min, max, step)
+  label = L(label)
+  local lb = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  lb:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, yy - 20)
+  lb:SetText(label)
+  U.regI18n(function() lb:SetText(L(label)) end)
+  reg(lb)
+  local val = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, yy - 20)
+  reg(val)
+  mkBtn("-", 246, yy - 8, 40, 30, function()
+    local c = U.BarCfg(DB.curBar or 1)
+    c[field] = math.max(min, c[field] - step)
+    touch()
+  end)
+  mkBtn("+", 290, yy - 8, 40, 30, function()
+    local c = U.BarCfg(DB.curBar or 1)
+    c[field] = math.min(max, c[field] + step)
+    touch()
+  end)
+  widgets[#widgets + 1] = function()
+    val:SetText(tostring(U.BarCfg(DB.curBar or 1)[field]))
+  end
+end
+
+stepperCfg(y, "每行数量", "cols", 1, 12, 1); y = y - ROW
+stepperCfg(y, "格子数量", "slots", 1, 12, 1); y = y - ROW
+stepperCfg(y, "图标尺寸", "icon", 44, 96, 4); y = y - ROW
+stepperCfg(y, "格子间距", "gap", 0, 20, 2); y = y - ROW
+
+local bSkin = mkBtn("背景", 14, y - 8, 80, 30, function() DB.skin = not DB.skin; touch() end)
+local bSimple = mkBtn("简洁", 98, y - 8, 80, 30, function()
+  local on = (DB.hideEmpty and DB.hideMacroName)
+  DB.hideEmpty = not on
+  DB.hideMacroName = not on
+  touch()
+end)
+local bLockSkill = mkBtn("锁定", 182, y - 8, 80, 30, function()
+  DB.skillLock = not DB.skillLock
+  touch()
+end)
+local bReset = mkBtn("重置", 266, y - 8, 80, 30, function()
+  if not U.barResetArm or (U.now or 0) > (U.barResetUntil or 0) then
+    U.barResetArm = true
+    U.barResetUntil = (U.now or 0) + 3
+    bReset.lbl:SetText("|cffffcc55" .. L("再次确认") .. "|r")
+    return
+  end
+  U.barResetArm = nil
+  bReset.lbl:SetText(L("重置"))
+  local cb2 = DB.curBar or 1
+  local c2 = U.BarCfg(cb2)
+  c2.cols, c2.slots, c2.icon, c2.gap = 6, 12, 72, 8
+  local ak = (cb2 == 1) and "anchor" or ("bar" .. cb2 .. "Anchor")
+  U.ResetAnchors({ [ak] = true })
+  syn()
+end)
+y = y - ROW
+local bShowBar = mkBtn("显示", 14, y - 8, 80, 30, function()
+  local cb = DB.curBar or 1
+  if cb == 1 then return end
+  local k = "bar" .. cb
+  DB[k] = not DB[k]
+  touch()
+end)
+y = y - ROW
+
+local PAGE1_H = -y + 70
 
 widgets[#widgets + 1] = function()
   local cb = DB.curBar or 1
@@ -6666,55 +7062,19 @@ widgets[#widgets + 1] = function()
       bt.lbl:SetText(L("第" .. i2 .. "条"))
     end
   end
-end
-
-local function stepperCfg(yy, label, field, min, max, step)
-  label = L(label)
-  local lb = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  lb:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, yy - 20)
-  lb:SetText(label)
-  U.regI18n(function() lb:SetText(L(label)) end)
-  reg(lb)
-  local val = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, yy - 20)   -- 靠右对齐，紧挨 -/+ 按钮
-  reg(val)
-  mkBtn("-", 246, yy - 8, 40, 30, function()
-    local c = U.BarCfg(DB.curBar or 1)
-    c[field] = math.max(min, c[field] - step)
-    touch()
-  end)
-  mkBtn("+", 290, yy - 8, 40, 30, function()
-    local c = U.BarCfg(DB.curBar or 1)
-    c[field] = math.min(max, c[field] + step)
-    touch()
-  end)
-  widgets[#widgets + 1] = function()
-    val:SetText(tostring(U.BarCfg(DB.curBar or 1)[field]))
+  setToggle(bSkin, "背景", DB.skin)
+  setToggle(bSimple, "简洁", (DB.hideEmpty and DB.hideMacroName))
+  setToggle(bLockSkill, "锁定", DB.skillLock)
+  local cb2 = DB.curBar or 1
+  if cb2 == 1 then
+    bShowBar.lbl:SetText("|cff888888" .. L("常开") .. "|r")
+    bShowBar:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
+  else
+    local on = DB["bar" .. cb2] and true or false
+    bShowBar.lbl:SetText(L(on and "打开" or "关闭"))
+    local c = on and TOGGLE_ON or TOGGLE_OFF
+    bShowBar:SetBackdropBorderColor(c[1], c[2], c[3], 1)
   end
-end
-
-stepperCfg(y, "每行几个", "cols", 1, 12, 1); y = y - ROW
-stepperCfg(y, "格子数量", "slots", 1, 12, 1); y = y - ROW
-stepperCfg(y, "图标尺寸", "icon", 44, 96, 4); y = y - ROW
-stepperCfg(y, "格子间距", "gap", 0, 20, 2); y = y - ROW
--- 显示哪几条：第1条常显，所以三个开关直接摆在第 2/3/4 条的列下面
-U.barShowTag = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-U.barShowTag:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 20)
-U.barShowTag:SetText(L("显示"))
-U.regI18n(function() U.barShowTag:SetText(L("显示")) end)
-reg(U.barShowTag)
-local bBar2 = mkBtn("第2条", 98, y - 8, 80, 30, function() DB.bar2 = not DB.bar2; touch() end)
-local bBar3 = mkBtn("第3条", 182, y - 8, 80, 30, function() DB.bar3 = not DB.bar3; touch() end)
-local bBar4 = mkBtn("第4条", 266, y - 8, 80, 30, function() DB.bar4 = not DB.bar4; touch() end)
-y = y - ROW
-
-local PAGE1_H = -y + 70
-
-widgets[#widgets + 1] = function()
-  setToggle(bSkin, "背景", DB.skin, "显", "隐")
-  setToggle(bBar2, "第2条", DB.bar2)
-  setToggle(bBar3, "第3条", DB.bar3)
-  setToggle(bBar4, "第4条", DB.bar4)
 end
 
 -- ===== 第 2 页:资源 =====
@@ -7051,7 +7411,8 @@ function U.modPaint()
     else
     local pick = U.MOD2TUNE[e.key]
     local seli = DB.tuneSel or 1
-    local hit = pick and ((e.key == "modBar" and seli <= 4) or (e.key == "modCast" and (seli == 10 or seli == 11)) or seli == pick)
+    local hit = pick and ((e.key == "modBar" and seli <= 4) or (e.key == "modCast" and (seli == 10 or seli == 11))
+      or (e.key == "auxOn" and (seli == 7 or seli == 8)) or seli == pick)
     if U.tuneMode and curTab == 4 and hit then
       e.b:SetBackdropColor(0.55, 0.44, 0.18, 1)
       e.b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
@@ -7066,7 +7427,7 @@ end
 U.MOD2TUNE = {
   modBar = 1, modRes = 6, modCast = 10,
   classBar = 5, targetClass = 14, chatBar = 15, markOn = 16,
-  rlButton = 9, jumpOn = 7, targetOn = 8, cfgBtn = 12, sortBtn = 13,
+  rlButton = 9, jumpOn = 7, targetOn = 8, auxOn = 7, cfgBtn = 12, sortBtn = 13,
 }
 
 local function modBtn(label, key, x, w)
@@ -7074,7 +7435,11 @@ local function modBtn(label, key, x, w)
   b = mkBtn(label, x, y - 8, w, 30, function()
     if b.__disabled then return end
     if U.tuneMode and curTab == 4 and U.tuneSelect and U.MOD2TUNE[key] then
-      if key == "modBar" then
+      if key == "auxOn" then
+        U.tuneSelect((DB.tuneSel or 7) == 7 and 8 or 7)
+        syn()
+        return
+      elseif key == "modBar" then
         -- 重复点「动作条」在 1–4 条之间轮换
         local cur = DB.tuneSel or 1
         local nxt = 1
@@ -7108,6 +7473,7 @@ local function modBtn(label, key, x, w)
     if key == "cfgBtn" then U.ApplyCfgBtn() end
     if key == "targetClass" then U.UpdateTargetClass() end
     if key == "markOn" and U.ApplyMarks then U.ApplyMarks() end
+    if key == "funcBtn" and type(U_MobileModShow) == "function" then pcall(U_MobileModShow, DB.funcBtn ~= false) end
     U.Geo = true
     U.ApplyModules()
     if key == "modBar" and DB.modBar ~= false then
@@ -7154,8 +7520,9 @@ modCell("标记栏", "markOn", 3)
 modCell("配置按钮", "cfgBtn", 4)
 y = y - ROW
 modCell("重载", "rlButton", 1)
-modCell("跳跃", "jumpOn", 2)
-modCell("目标", "targetOn", 3)
+modCell("辅助", "auxOn", 2)
+local bAuxHide
+modCell("快捷键", "funcBtn", 3)
 modCell("整理", "sortBtn", 4)
 widgets[#widgets + 1] = U.modPaint
 y = y - ROW
@@ -7186,6 +7553,18 @@ function U.DoNudge(dx, dy)
   local fr = getglobal(t[2])
   if not fr then return end
   local L, B = fr:GetLeft(), fr:GetBottom()
+  if not L or not B then
+    -- 组件隐藏（例如跟随背包时整理按钮收起）时坐标拿不到：按存档锚点算
+    local a = DB[t[3]]
+    if type(a) == "table" and type(a[3]) == "number" and type(a[4]) == "number" then
+      if a[1] == "BOTTOMLEFT" or a[1] == "BOTTOMRIGHT" then
+        L, B = a[3], a[4]
+      elseif a[1] == "CENTER" then
+        L = a[3] - (fr:GetWidth() or 0) / 2
+        B = a[4] - (fr:GetHeight() or 0) / 2
+      end
+    end
+  end
   if not L or not B then return end
   L, B = L + dx, B + dy
   DB[t[3]] = { "BOTTOMLEFT", "BOTTOMLEFT", L, B }
@@ -7344,6 +7723,12 @@ local function placeCatch()
       c:SetWidth(w + 8)
       c:SetHeight(h + 8)
       c:Show()
+      -- 已选中的组件放行鼠标，能直接拖动它本身（不必再拖别的映射框）
+      if i == (DB.tuneSel or 1) then
+        if c.EnableMouse then pcall(c.EnableMouse, c, false) end
+      else
+        if c.EnableMouse then pcall(c.EnableMouse, c, true) end
+      end
     else
       c:Hide()
     end
@@ -7364,6 +7749,16 @@ local function placeCatch()
             tb = b + h - sz
             tw, th = sz, sz
           end
+        end
+        if tw < 64 then
+          local cx = tl + tw / 2
+          tl = cx - 32
+          tw = 64
+        end
+        if th < 22 then
+          local cy = tb + th / 2
+          tb = cy - 11
+          th = 22
         end
         local vert = th > tw * 1.4
 
@@ -7449,6 +7844,16 @@ function refresh()
     if show then sizeBtns[k]:Show() else sizeBtns[k]:Hide() end
   end
   local active = U.tuneMode and p:IsShown() and curTab == 4
+  if U.tuneMode and i == #U.NUDGE and U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
+  if bAuxHide then
+    if U.tuneMode and (i == JUMP or i == TARGET) then
+      local sk = (i == TARGET) and "targetOn" or "jumpOn"
+      bAuxHide.lbl:SetText(L(DB[sk] == false and "显示" or "隐藏"))
+      bAuxHide:Show()
+    else
+      bAuxHide:Hide()
+    end
+  end
   local curFr = frameOf(i)
   local k2
   for k2 = 1, #tuneExtras do
@@ -7471,7 +7876,7 @@ function refresh()
   if U.page4H and curTab == 4 and p.SetHeight then
     p:SetHeight(active and U.page4H or U.page4Compact)
   end
-  if active then U.TuneHighlight(curFr) else U.TuneHide() end
+  if active then U.TuneHighlight(curFr, i) else U.TuneHide() end
   if banner and bannerBar then
     if active then
       banner:SetText(L("编辑模式"))
@@ -7563,7 +7968,7 @@ y = y - ROW
 -- 面板本身占着屏幕中间，压到正中会盖住十字格，所以放在顶部中间的空白带
 bannerBar = CreateFrame("Frame", "AIbarTuneBannerBar", UIParent)
 -- 层级放低：微调提示只在面板下面显示，不能盖住配置面板
-if bannerBar.SetFrameStrata then bannerBar:SetFrameStrata("HIGH") end
+if bannerBar.SetFrameStrata then bannerBar:SetFrameStrata("MEDIUM") end
 if bannerBar.SetFrameLevel then bannerBar:SetFrameLevel(30) end
 bannerBar:SetWidth(900)
 bannerBar:SetHeight(156)
@@ -7650,6 +8055,16 @@ y = y - 10
 sizeBtns[1] = mkBtn("缩小", 14, y - 8, 80, 30, function() scaleStep(false); refresh() end)
 sizeBtns[2] = mkBtn("放大", 98, y - 8, 80, 30, function() scaleStep(true); refresh() end)
 sizeBtns[3] = mkBtn("显示", 182, y - 8, 80, 30, function() microShow(); refresh() end)
+bAuxHide = mkBtn("隐藏", 182, y - 8, 80, 30, function()
+  local si = DB.tuneSel or 7
+  local key = (si == 8) and "targetOn" or "jumpOn"
+  DB[key] = (DB[key] == false) and true or false
+  U.Geo = true
+  if U.ApplyModules then pcall(U.ApplyModules) end
+  refresh()
+end)
+bAuxHide:Hide()
+U.bAuxHide = bAuxHide
 bFollow = mkBtn("跟随背包", 14, y - 8, 80, 30, function()
   DB.bagSortFollow = not DB.bagSortFollow
   if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
@@ -7679,16 +8094,173 @@ local PAGE5_H = -y + 70
 U.page4H = PAGE5_H
 U.page4Compact = PAGE5_H - 162   -- 关掉微调模式时少掉十字格/数值/缩放键
 
+-- ===== 第 5 页:说明 =====
+U.page6H = (function()
+  curTab = 5
+  local HS_ZH = {
+    "【模块页 · 模块开关】",
+    "点一下切换开关，绿边=开。",
+    "动作条：关掉还原原生主条。",
+    "职业栏：关掉还原原生形态栏。",
+    "辅助：一次开关「跳」和「目」。",
+    "快捷键：只隐藏屏幕上那个按钮。",
+    "整理：只隐藏背包上的整理按钮。",
+    "配置按钮：关掉后仍可用 /ab 打开面板。",
+    "",
+    "【模块页 · 编辑】",
+    "解锁移动：各组件出现「拖动」，直接拖。",
+    "编辑模式：点屏幕上组件选中，",
+    "　也可以直接点模块页里的按钮。",
+    "　方向键微调，5/10/20/40 是步长。",
+    "　缩小/放大：调大小。",
+    "　隐藏：选中跳跃/目标时出现，只藏这个。",
+    "重复点「辅助」在跳跃/目标之间切换。",
+    "重复点「动作条」在第1~4条之间切换。",
+    "重置位置：二次确认，恢复默认位置。",
+    "",
+    "【目标按钮】",
+    "点击：在可攻击目标间切换。",
+    "近战优先近的、面向放宽；",
+    "远程优先有距离的、避开贴脸。",
+    "超出距离不选：近战约 11 码，远程约 28 码。",
+    "目标死亡/友善/没有目标：点一下重选。",
+    "长按 0.5 秒锁定：文字变「锁」、边框变红；",
+    "再长按一次或目标死亡即解除。",
+    "",
+    "【快捷键按钮】",
+    "点开下拉选 Shift/Ctrl/Alt/右键/全部关闭。",
+    "60 秒无操作自动关闭。命令 /mm。",
+    "",
+    "【背包整理】",
+    "开背包点「整理」，3 秒内再点一次确认。",
+    "跟随背包：只在背包打开时显示。",
+    "整理设置：选背包/起点/是否二次确认。",
+    "",
+    "【常用命令】",
+    "/ab 打开面板　/abc help 全部命令",
+    "/abc move 移动模式　/abc lock 技能锁定",
+    "/abc sort 整理　/abc bags 背包开关",
+    "/abc lang zh|en|auto 语言　/abc rt 恢复默认",
+    "",
+    "【常见问题】",
+    "动作条不见：模块页看「动作条」是否关了。",
+    "切不到怪：超距离/不在面向/已锁定。",
+    "整理按钮位置怪：编辑模式选中「整理」再拖。",
+  }
+  local HS_EN = {
+    "[Modules - switches]",
+    "Tap to toggle; green border = on.",
+    "Bar: turning it off restores the native bar.",
+    "Class bar: off restores native shapeshift bar.",
+    "Utility: switches Jump and Target together.",
+    "Hotkey: hides the on-screen hotkey button.",
+    "Sort: hides the sort button on the bag.",
+    "Config: off still opens by /ab.",
+    "",
+    "[Modules - Edit]",
+    "Unlock move: drag handles appear, drag directly.",
+    "Edit mode: tap a component to select it,",
+    "  or tap the module buttons instead.",
+    "  Arrow keys nudge, 5/10/20/40 sets step.",
+    "  Scale -/+ resizes it.",
+    "  Hide: only for Jump/Target, hides that one.",
+    "Tap Utility again to switch Jump <-> Target.",
+    "Tap Bar again to switch bar 1-4.",
+    "Reset: confirm twice, restores default pos.",
+    "",
+    "[Target button]",
+    "Tap: cycles attackable targets.",
+    "Melee: prefer close, wider facing cone.",
+    "Ranged: prefer some distance, avoid hugging.",
+    "Out of range is skipped (melee 11yd, ranged 28yd).",
+    "Dead / friendly / no target: tap to re-target.",
+    "Hold 0.5s to lock: label turns Lock, red border;",
+    "hold again or target dies to unlock.",
+    "",
+    "[Hotkey button]",
+    "Tap and pick Shift / Ctrl / Alt / Right-click / Off.",
+    "Auto off after 60s. Command /mm.",
+    "",
+    "[Bag sort]",
+    "Open bag, tap Sort, tap again within 3s.",
+    "Follow bag: only show while bag is open.",
+    "Sort settings: bags / start bag / confirm.",
+    "",
+    "[Commands]",
+    "/ab config   /abc help all commands",
+    "/abc move   /abc lock   /abc sort",
+    "/abc bags   /abc lang zh|en|auto   /abc rt",
+    "",
+    "[FAQ]",
+    "No action bar: check Bar switch on Modules page.",
+    "Cannot target: out of range / not facing / locked.",
+    "Sort button misplaced: Edit mode, select Sort, drag.",
+  }
+  local PER = 11
+  local page = 1
+
+  local function list()
+    if U.CurLang() == "zh" then return HS_ZH end
+    return HS_EN
+  end
+
+  local y = TOP
+  section("说明", y); y = y - SGAP
+
+  local tf = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  tf:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 4)
+  tf:SetWidth(334)
+  tf:SetHeight(PER * 17)
+  if tf.SetJustifyH then tf:SetJustifyH("LEFT") end
+  if tf.SetJustifyV then tf:SetJustifyV("TOP") end
+  reg(tf)
+
+  local pager = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  pager:SetPoint("TOPLEFT", p, "TOPLEFT", PADX + 250, y - 4 - PER * 17 - 10)
+  reg(pager)
+
+  local function paint()
+    local cur = list()
+    local total = math.max(1, math.ceil(#cur / PER))
+    if page > total then page = total end
+    local from = (page - 1) * PER + 1
+    local lines = {}
+    local i
+    for i = from, from + PER - 1 do
+      if cur[i] then lines[#lines + 1] = cur[i] end
+    end
+    tf:SetText(table.concat(lines, "\n"))
+    if pager.SetText then pager:SetText(page .. "/" .. total) end
+  end
+
+  local pb = mkBtn("上一页", 14, y - 4 - PER * 17 - 4, 80, 30, function()
+    page = math.max(1, page - 1)
+    paint()
+  end)
+  local nb = mkBtn("下一页", 98, y - 4 - PER * 17 - 4, 80, 30, function()
+    page = math.min(math.max(1, math.ceil(#list() / PER)), page + 1)
+    paint()
+  end)
+  paint()
+  U.regI18n(function()
+    if pb and pb.lbl then pb.lbl:SetText(U.L("上一页")) end
+    if nb and nb.lbl then nb.lbl:SetText(U.L("下一页")) end
+    page = 1
+    paint()
+  end)
+  return -y + PER * 17 + 122
+end)()
+
 -- ===== 选项卡(无关闭按钮) =====
-local TABS = { "动作条", "资源条", "施法条", "模块" }
-local TAB_H = { PAGE1_H, PAGE2_H, PAGE4_H, PAGE5_H }
+local TABS = { "动作条", "资源条", "施法条", "模块", "说明" }
+local TAB_H = { PAGE1_H, PAGE2_H, PAGE4_H, PAGE5_H, U.page6H }
 
 local function switchTab(i)
   -- 预览不随切页关闭，只能手动关
   curTab = i
   if p.SetHeight then p:SetHeight(TAB_H[i] or 560) end
   local n, k
-  for n = 1, 4 do
+  for n = 1, #TABS do
     local list = pages[n]
     for k = 1, #list do
       local o = list[k]
@@ -7699,14 +8271,11 @@ local function switchTab(i)
       end
     end
   end
-  if U.bReset then
-    if i == 1 then U.bReset:Show() else U.bReset:Hide() end
-  end
   if U.tuneRefresh then pcall(U.tuneRefresh) end
   if U.castTabRefresh then pcall(U.castTabRefresh) end
   if U.resRefresh then pcall(U.resRefresh) end
   if U.ClearResetArms then pcall(U.ClearResetArms) end
-  for n = 1, 4 do
+  for n = 1, #TABS do
     local tb = tabBtns[n]
     if tb then
       if n == i then tb:SetBackdropColor(0.32, 0.27, 0.15, 0.98)
@@ -7716,8 +8285,8 @@ local function switchTab(i)
 end
 
 local ti
-for ti = 1, 4 do
-  local b = mkBtn(TABS[ti], 14 + (ti - 1) * 84, -46, 80, 32, function()
+for ti = 1, #TABS do
+  local b = mkBtn(TABS[ti], 14 + (ti - 1) * 67, -46, 62, 32, function()
     switchTab(ti)
   end, true)
   tabBtns[ti] = b
@@ -7771,6 +8340,7 @@ function U.FirstInstallLayout()
   DB.modBar, DB.modCast, DB.modRes = true, true, true
   DB.castOn, DB.resOn = true, true
   DB.jumpOn, DB.targetOn, DB.targetClass = true, true, true
+  DB.auxOn = true
   DB.classBar, DB.chatBar, DB.markOn = true, true, true
   DB.rlButton, DB.cfgBtn, DB.skin = true, true, false   -- 背景默认关
   DB.chatHide = nil   -- 首次安装：所有聊天频道按钮恢复显示
@@ -7805,27 +8375,11 @@ function U.FirstInstallLayout()
   U.Save(true)
 end
 
-local bReset
-bReset = mkBtn("重置位置", 0, 0, 104, 30, function()
-  -- 两步确认：第一次点只“上膛”，3 秒内再点一次才真的重置
-  if not U.resetArm or (U.now or 0) > U.resetUntil then
-    U.resetArm = true
-    U.resetUntil = (U.now or 0) + 3
-    bReset.lbl:SetText("|cffffcc55" .. U.L("再次确认") .. "|r")
-    return
-  end
-  U.resetArm = nil
-  bReset.lbl:SetText(U.L("重置位置"))
-  U.ResetAnchors({ anchor = true, bar2Anchor = true, bar3Anchor = true, bar4Anchor = true })
-  syn()
-end, true)
-U.bReset = bReset
 U.SyncPanel = syn
 
 -- 切页时把各页“再次确认”状态复位
 function U.ClearResetArms()
   local list = {
-    { b = U.bReset, arm = "resetArm" },
     { b = U.bRReset, arm = "resResetArm" },
     { b = U.bCastReset, arm = "castResetArm" },
     { b = U.bModReset, arm = "modResetArm" },
@@ -7839,18 +8393,6 @@ function U.ClearResetArms()
     end
   end
 end
--- 放到「锁定技能」同一行右边
-bReset:SetWidth(80)
-bReset:ClearAllPoints()
-bReset:SetPoint("TOPLEFT", bLockSkill, "TOPLEFT", 84, 0)
--- 3 秒没点第二次就把按钮文字改回去
-p:SetScript("OnUpdate", function()
-  if U.resetArm and (U.now or 0) > U.resetUntil then
-    U.resetArm = nil
-    bReset.lbl:SetText(U.L("重置位置"))
-  end
-end)
-
 U.firstArm = 0
 local bFirst
 bFirst = mkBtn("首次安装", 0, 0, 104, 34, function()
@@ -7875,6 +8417,7 @@ p:SetScript("OnUpdate", function()
 end)
 
 local bClose = mkBtn("关闭", 0, 0, 128, 34, function() p:Hide() end, true)
+U.bClose = bClose
 bClose:ClearAllPoints()
 bClose:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -14, 12)
 
@@ -7911,3 +8454,332 @@ end
 
 p:Hide()
 end
+
+-- ---------- 修饰键功能按钮（原 MobileMod，已并入主插件） ----------
+DB.mmMode = DB.mmMode or "shift"
+
+local MM = { forceRight = false }
+MobileMod = MobileMod or MM
+local MODES = { shift = "Shift", ctrl = "Ctrl", alt = "Alt", right = "右键" }
+local ORDER = { "shift", "ctrl", "alt", "right" }
+local ITEMS = {
+  { key = "shift", label = "Shift" },
+  { key = "ctrl", label = "Ctrl" },
+  { key = "alt", label = "Alt" },
+  { key = "right", label = "右键" },
+  { key = "off", label = "全部关闭" },
+}
+
+local orig = {
+  shift = _G.IsShiftKeyDown,
+  ctrl = _G.IsControlKeyDown,
+  alt = _G.IsAltKeyDown,
+}
+local forced = { shift = false, ctrl = false, alt = false }
+
+local function wrap(key, gname)
+  local fn = orig[key]
+  _G[gname] = function()
+    if forced[key] then return true end
+    return fn and fn() or false
+  end
+end
+wrap("shift", "IsShiftKeyDown")
+wrap("ctrl", "IsControlKeyDown")
+wrap("alt", "IsAltKeyDown")
+
+local function modeOn()
+  if DB.mmMode == "right" then return MM.forceRight end
+  return forced[DB.mmMode] == true
+end
+
+local function setMode(key, turnOn)
+  if key == "off" then
+    forced.shift, forced.ctrl, forced.alt = false, false, false
+    MM.forceRight = false
+    return
+  end
+  forced.shift, forced.ctrl, forced.alt = false, false, false
+  MM.forceRight = false
+  DB.mmMode = key
+  if turnOn ~= false then
+    if key == "right" then
+    MM.forceRight = true
+    U.MMArmed(60)
+    U.MMSweep()
+  else
+    forced[key] = true
+  end
+  end
+end
+
+local f, menu
+
+-- 右键模式：60 秒后自动关，避免忘了关影响后续操作
+function U.MMArmed(sec)
+  MM.rightUntil = (GetTime and GetTime() or 0) + (sec or 60)
+end
+
+local wrappedSet = setmetatable({}, { __mode = "k" })
+local function wrapClick(fn)
+  if type(fn) ~= "function" then return fn end
+  if wrappedSet[fn] then return fn end
+  local w = function(self, button)
+    local b = button
+    if type(b) ~= "string" then b = arg1 end
+    if MM.forceRight and (b == "LeftButton" or b == nil) then
+      local keep = arg1
+      arg1 = "RightButton"
+      local a, c = pcall(fn, self or this, "RightButton")
+      arg1 = keep
+      if a then return c end
+      return nil
+    end
+    return fn(self, button)
+  end
+  wrappedSet[w] = true
+  wrappedSet[fn] = true
+  return w
+end
+
+function U.MMWrapButton(btn)
+  local ok0, res = pcall(function()
+    local bt = type(btn)
+    if not btn or (bt ~= "table" and bt ~= "userdata") then return false end
+    if btn.__mmHooked then return true end
+    local gs = btn.GetScript
+    local ss = btn.SetScript
+    if type(gs) ~= "function" or type(ss) ~= "function" then return false end
+    local ok, cur = pcall(gs, btn, "OnClick")
+    if not ok or type(cur) ~= "function" then return false end
+    if wrappedSet[cur] then btn.__mmHooked = true return true end
+    local ok2 = pcall(ss, btn, "OnClick", wrapClick(cur))
+    if ok2 then pcall(function() btn.__mmHooked = true end) end
+    return ok2
+  end)
+  return ok0 and res or false
+end
+
+local function sweep(frame, depth)
+  if not frame or (depth or 0) > 6 then return 0 end
+  local n = 0
+  pcall(hookFrameSetScript, frame)
+  if U.MMWrapButton(frame) then n = n + 1 end
+  local ok, kids = pcall(frame.GetChildren, frame)
+  if ok and type(kids) == "table" and type(kids[1]) == "table" then
+    local i
+    for i = 1, #kids do n = n + sweep(kids[i], (depth or 0) + 1) end
+  end
+  return n
+end
+
+function U.MMSweep()
+  local total = 0
+  pcall(function() total = total + sweep(UIParent, 0) end)
+  for k, v in pairs(_G) do
+    local t = type(v)
+    if (t == "table" or t == "userdata") and v ~= _G then
+      if U.MMWrapButton(v) then total = total + 1 end
+    end
+  end
+  return total
+end
+
+local function hookFrameSetScript(fr)
+  if not fr or type(fr) ~= "table" or fr.__mmScriptHooked then return end
+  if type(fr.SetScript) ~= "function" then return end
+  fr.__mmScriptHooked = true
+  local origSet = fr.SetScript
+  fr.SetScript = function(self, script, fn)
+    if script == "OnClick" and type(fn) == "function" then
+      fn = wrapClick(fn)
+    end
+    return origSet(self, script, fn)
+  end
+end
+
+do
+  local origCF = _G.CreateFrame
+  if type(origCF) == "function" and not _G.__mmCreateHook then
+    _G.__mmCreateHook = true
+    _G.CreateFrame = function(...)
+      local fr = origCF(...)
+      pcall(hookFrameSetScript, fr)
+      pcall(U.MMWrapButton, fr)
+      return fr
+    end
+  end
+end
+
+local function savePos()
+  if not f then return end
+  local pt, relf, rp, x, y = f:GetPoint(1)
+  if pt and rp then DB.mmPos = { pt, rp, x or 0, y or 0 } end
+end
+
+local function paint()
+  if not f then return end
+  local on = modeOn()
+  f.label:SetText((MODES[DB.mmMode] or "Shift") .. (on and " 开" or " 关"))
+  if on then
+    f:SetBackdropColor(0.45, 0.36, 0.12, 0.95)
+    f:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+    f.label:SetTextColor(1, 0.92, 0.6)
+  else
+    f:SetBackdropColor(0.14, 0.13, 0.12, 0.9)
+    f:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
+    f.label:SetTextColor(0.85, 0.82, 0.75)
+  end
+  if menu then
+    local i
+    for i = 1, #ITEMS do
+      local e = menu.items[i]
+      local cur = (DB.mmMode == ITEMS[i].key) or (ITEMS[i].key == "off" and not modeOn())
+      if e then
+        if cur then
+          e:SetBackdropColor(0.42, 0.34, 0.12, 0.98)
+          e:SetBackdropBorderColor(1, 0.86, 0.35, 1)
+        else
+          e:SetBackdropColor(0.14, 0.13, 0.12, 0.95)
+          e:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
+        end
+      end
+    end
+  end
+end
+
+local function ensureMenu()
+  if menu or not f then return menu end
+  menu = CreateFrame("Frame", "AIbarHotkeyMenu", UIParent)
+  menu:SetWidth(84)
+  menu:SetHeight(#ITEMS * 32 + 8)
+  menu:SetBackdrop({
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 8, edgeSize = 8,
+    insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+  menu:SetBackdropColor(0.05, 0.05, 0.04, 0.97)
+  menu:SetBackdropBorderColor(0.5, 0.44, 0.3, 1)
+  menu:SetFrameStrata("DIALOG")
+  menu:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 4)
+  menu:EnableMouse(true)
+  menu.items = {}
+  local i
+  for i = 1, #ITEMS do
+    local e = CreateFrame("Button", nil, menu)
+    e:SetWidth(76); e:SetHeight(28)
+    e:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -4 - (i - 1) * 32)
+    e:SetBackdrop({
+      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      tile = true, tileSize = 8, edgeSize = 6,
+      insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+    local t = e:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    t:SetPoint("CENTER", e, "CENTER")
+    t:SetText(ITEMS[i].label)
+    e.label = t
+    e.key = ITEMS[i].key
+    e:SetScript("OnClick", function()
+      setMode(e.key, true)
+      paint()
+      if menu then menu:Hide() end
+      if U.SaveSoon then pcall(U.SaveSoon) end
+    end)
+    menu.items[i] = e
+  end
+  menu:Hide()
+  return menu
+end
+
+local function ensure()
+  if f then return f end
+  f = CreateFrame("Button", "AIbarHotkeyBtn", UIParent)
+  -- 压在配置面板(PAILOG/DIALOG)下面，避免按钮文字和面板按钮叠在一起
+  if f.SetFrameStrata then pcall(f.SetFrameStrata, f, "MEDIUM") end
+  if f.SetFrameLevel then pcall(f.SetFrameLevel, f, 60) end
+  f:SetWidth(84); f:SetHeight(52)
+  f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -20, 200)
+  f:SetBackdrop({
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 8, edgeSize = 8,
+    insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+  f.label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.label:SetPoint("CENTER", f, "CENTER")
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function() pcall(f.StartMoving, f) end)
+  f:SetScript("OnDragStop", function()
+    pcall(f.StopMovingOrSizing, f)
+    savePos()
+  end)
+  f:SetScript("OnClick", function()
+    local m = ensureMenu()
+    if m:IsShown() then m:Hide() return end
+    paint()
+    m:ClearAllPoints()
+    m:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 4)
+    m:Show()
+  end)
+  f:SetScript("OnUpdate", function()
+    if MM.forceRight and MM.rightUntil and GetTime() > MM.rightUntil then
+      MM.forceRight = false
+      MM.rightUntil = nil
+      paint()
+    end
+  end)
+  f:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(f, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L("快捷键"))
+    GameTooltip:AddLine(L("左键：打开菜单选 Shift / Ctrl / Alt / 右键"), 1, 0.9, 0.6)
+    GameTooltip:AddLine("拖动：移动按钮", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+  end)
+  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  if DB.mmPos then
+    local p = DB.mmPos
+    f:ClearAllPoints()
+    f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+  end
+  paint()
+  return f
+end
+
+function U.MMFuncShow(on)
+  ensure()
+  if on == false then f:Hide() else f:Show() end
+end
+
+SLASH_MOBILEMOD1 = "/mm"
+SlashCmdList["MOBILEMOD"] = function(msg)
+  msg = string.lower(msg or "")
+  if msg == "off" then setMode("off")
+  elseif msg == "on" then setMode(DB.mmMode, true)
+  elseif MODES[msg] then setMode(msg, true)
+  elseif msg == "show" then DB.funcBtn = true; U.MMFuncShow(true)
+  elseif msg == "hide" then DB.funcBtn = false; U.MMFuncShow(false)
+  else
+    ensure()
+    if DB.mmMode == "right" then
+      MM.forceRight = not MM.forceRight
+      if MM.forceRight then U.MMArmed(60) U.MMSweep() end
+    elseif DB.mmMode ~= "off" then
+      forced[DB.mmMode] = not forced[DB.mmMode]
+    end
+  end
+  ensure()
+  paint()
+  local cf = DEFAULT_CHAT_FRAME
+  if cf and cf.AddMessage then
+    pcall(cf.AddMessage, cf, "|cff7CECFFAIbar|r 快捷键：" .. (MODES[DB.mmMode] or "关闭") ..
+      (modeOn() and " 开" or " 关"))
+  end
+end
+
+ensure()
+ensureMenu()
+pcall(U.MMSweep)
+if DB.funcBtn == false then f:Hide() end
+
+U_MobileModShow = U.MMFuncShow
