@@ -16,7 +16,7 @@ AIbarDB = AIbarDB or {}
 AIbarDBC = AIbarDBC or {}
 local DB = AIbarDB
 local D = { cols = 6, icon = 72, gap = 8, skin = false,
-            move = false, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortKeepSlots = 1, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
+            move = false, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortStartBag = 0, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
             jumpOn = true, targetOn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
             resOn = true, resScale = 1, resWidth = 200, resBg = true, resCombatOnly = false, resAlpha = 1, 
             resOrder = { "power", "combo", "self", "target", "pet", "shard" },
@@ -40,7 +40,7 @@ end
 if type(DB.resTxt) ~= "table" then DB.resTxt = {} end
 if DB.resTxt.shard == nil then DB.resTxt.shard = true end
 
-local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortConfirm", "bagSortFollow", "sortKeepSlots", "sortSkipBags", "sortMode", "sortHsPin", "bagSortAnchor", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
+local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortConfirm", "bagSortFollow", "sortSkipBags", "sortStartBag", "bagSortAnchor", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
                "npInit", "rlButton", "cfgBtn", "sortBtn", "anchor", "rlAnchor", "bagSortAnchor", "cfgAnchor",
                "classBar", "classScale", "classAnchor", "cfgScale",
                "jumpOn", "targetOn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
@@ -1439,6 +1439,10 @@ for i = 1, COUNT do
     if U.pressBlock and (U.now or 0) < U.pressBlock then return end
     U.pressT = U.now or 0
     U.pressFresh = true
+    if type(IsMouseButtonDown) == "function" then
+      local okd, down = pcall(IsMouseButtonDown, "LeftButton")
+      if okd and down then U.mouseOK = true end
+    end
     if arg1 == "LeftButton" then U.pressSlot = U.SlotOf(this.idx) end
   end)
   b:SetScript("OnClick", function()
@@ -1464,6 +1468,11 @@ for i = 1, COUNT do
     if btn == "RightButton" then
       -- 触屏下按住期间客户端可能先换算成右键：按不满 3 秒就忽略，
       -- 同时保留 pressSlot，交给主循环的 3 秒计时
+      if (U.pressT or 0) < (U.resumeAt or 0) then
+        U.pressSlot = nil
+        U.pressFresh = nil
+        return
+      end
       if not U.TouchMode or (fresh and ((U.now or 0) - (U.pressT or 0)) >= 3) then
         U.pressSlot = nil
         U.OpenPicker(a)
@@ -1596,6 +1605,10 @@ local function makeExtraButton(parent, slot, name)
     if U.pressBlock and (U.now or 0) < U.pressBlock then return end
     U.pressT = U.now or 0
     U.pressFresh = true
+    if type(IsMouseButtonDown) == "function" then
+      local okd, down = pcall(IsMouseButtonDown, "LeftButton")
+      if okd and down then U.mouseOK = true end
+    end
     if arg1 == "LeftButton" then U.pressSlot = this.slot end
   end)
   b:SetScript("OnClick", function()
@@ -1612,6 +1625,11 @@ local function makeExtraButton(parent, slot, name)
     U.Flash(this)
     if btn == "RightButton" then
       if DB.skillLock and GetActionTexture(this.slot) then return end
+      if (U.pressT or 0) < (U.resumeAt or 0) then
+        U.pressSlot = nil
+        U.pressFresh = nil
+        return
+      end
       if not U.TouchMode or (fresh and ((U.now or 0) - (U.pressT or 0)) >= 3) then
         U.pressSlot = nil
         U.OpenPicker(this.slot)
@@ -3043,11 +3061,28 @@ function U.SaveSlotItem(k, v, nm)
 end
 
 -- 读动作格的 tooltip 第一行（物品名/技能名），结果按槽位+图标缓存
+local tipBlocked
+local function tooltipBlocked()
+  if tipBlocked ~= nil then return tipBlocked end
+  tipBlocked = false
+  if type(IsAddOnLoaded) == "function" then
+    local ok, loaded = pcall(IsAddOnLoaded, "EH_Quest")
+    if ok and loaded and _G.pfQuest_config == nil then tipBlocked = true end
+  end
+  return tipBlocked
+end
+
 function U.ActionName(slot, tex)
   local key = slot .. "|" .. tex
   local nm = U.actNameCache[key]
   if nm ~= nil then return nm end
   nm = false
+  if tooltipBlocked() then
+    local cached = (U.slotName and U.slotName[key]) or (DB.slotName and DB.slotName[key])
+    if cached then nm = cached end
+    U.actNameCache[key] = nm
+    return nm
+  end
   if type(GameTooltip) == "table" and type(GameTooltip.SetAction) == "function" then
     pcall(GameTooltip.SetOwner, GameTooltip, UIParent, "ANCHOR_NONE")
     local ok = pcall(GameTooltip.SetAction, GameTooltip, slot)
@@ -3595,7 +3630,7 @@ do
       if U.bagSort then
         U.bagSort = nil
         U.sortFlash = (U.now or 0) + 0.8
-        bagSay("整理已停止")
+        U.BagSay("整理已停止")
         return
       end
       if DB.sortConfirm == false then
@@ -3630,7 +3665,7 @@ function U.OpenBagSortCfg()
   local f = U.bagSortCfg
   if not f then
     f = CreateFrame("Frame", "AIbarBagSortCfg", UIParent)
-    f:SetWidth(380); f:SetHeight(506)
+    f:SetWidth(380); f:SetHeight(330)
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     if f.SetFrameStrata then f:SetFrameStrata("TOOLTIP") end
     if f.SetFrameLevel then f:SetFrameLevel(600) end
@@ -3685,89 +3720,32 @@ function U.OpenBagSortCfg()
       bags[i] = b
     end
 
-    section(-172, "排序方式")
-    local modeRows = {}
-    local MODES = { {"type", "类型 → 品质 → 名称"}, {"quality", "品质优先 → 类型"}, {"merge", "只合并堆叠"} }
-    for i = 1, 3 do
-      local row = CreateFrame("Button", nil, f)
-      row:SetWidth(340); row:SetHeight(34)
-      row:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -208 - (i - 1) * 40)
-      row:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    section(-172, "其它")
+    local sbLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    sbLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -208)
+    sbLbl:SetText(U.L("顺序起点背包"))
+    local sbBtn = CreateFrame("Button", nil, f)
+    sbBtn:SetWidth(64); sbBtn:SetHeight(28)
+    sbBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 250, -202)
+    sbBtn:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
                         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
                         tile = true, tileSize = 16, edgeSize = 8,
                         insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-      local t = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-      t:SetPoint("LEFT", row, "LEFT", 12, 0)
-      t:SetText(U.L(MODES[i][2]))
-      row.txt = t
-      row.__mode = MODES[i][1]
-      row:SetScript("OnClick", function()
-        DB.sortMode = row.__mode
-        if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
-        if U.Save then U.Save(true) end
-      end)
-      modeRows[i] = row
-    end
-
-    section(-336, "其它")
-    local keepLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    keepLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -372)
-    keepLbl:SetText(U.L("保留前几格不整理"))
-    local keepVal = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    keepVal:SetPoint("TOPLEFT", f, "TOPLEFT", 260, -372)
-    keepVal:SetText("1")
-    local function keepBtn(label, dx, fn)
-      local b = CreateFrame("Button", nil, f)
-      b:SetWidth(28); b:SetHeight(26)
-      b:SetPoint("TOPLEFT", f, "TOPLEFT", dx, -366)
-      b:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-                      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                      tile = true, tileSize = 16, edgeSize = 8,
-                      insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-      b:SetBackdropColor(0.14, 0.13, 0.11, 0.95)
-      b:SetBackdropBorderColor(0.45, 0.38, 0.24, 1)
-      local t = b:CreateFontString(nil, "OVERLAY", "GameFontSmall")
-      t:SetPoint("CENTER", b, "CENTER")
-      t:SetText(label)
-      b:SetScript("OnClick", fn)
-      return b
-    end
-    keepBtn("-", 216, function()
-      DB.sortKeepSlots = math.max(0, (tonumber(DB.sortKeepSlots) or 1) - 1)
-      if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
-      if U.Save then U.Save(true) end
-    end)
-    keepBtn("+", 294, function()
-      DB.sortKeepSlots = math.min(8, (tonumber(DB.sortKeepSlots) or 1) + 1)
-      if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
-      if U.Save then U.Save(true) end
-    end)
-
-    local hsLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    hsLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -410)
-    hsLbl:SetText(U.L("炉石固定第 1 格"))
-    local hsBtn = CreateFrame("Button", nil, f)
-    hsBtn:SetWidth(64); hsBtn:SetHeight(28)
-    hsBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 250, -404)
-    hsBtn:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-                        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                        tile = true, tileSize = 16, edgeSize = 8,
-                        insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    local hst = hsBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    hst:SetPoint("CENTER", hsBtn, "CENTER")
-    hsBtn.txt = hst
-    hsBtn:SetScript("OnClick", function()
-      DB.sortHsPin = not (DB.sortHsPin ~= false)
+    local sbt = sbBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    sbt:SetPoint("CENTER", sbBtn, "CENTER")
+    sbBtn.txt = sbt
+    sbBtn:SetScript("OnClick", function()
+      DB.sortStartBag = ((tonumber(DB.sortStartBag) or 0) + 1) % 5
       if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
       if U.Save then U.Save(true) end
     end)
 
     local cfLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    cfLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -448)
+    cfLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -246)
     cfLbl:SetText(U.L("整理确认"))
     local cfBtn = CreateFrame("Button", nil, f)
     cfBtn:SetWidth(64); cfBtn:SetHeight(28)
-    cfBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 250, -442)
+    cfBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 250, -240)
     cfBtn:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
                         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
                         tile = true, tileSize = 16, edgeSize = 8,
@@ -3806,7 +3784,7 @@ function U.OpenBagSortCfg()
       f:SetPoint(pp[1], UIParent, pp[2], pp[3], pp[4])
     end
     U.bagSortCfg = f
-    U.bagSortCfgParts = { bags = bags, modes = modeRows, keep = keepVal, hs = hsBtn, confirm = cfBtn, title = ti, secs = secs }
+    U.bagSortCfgParts = { bags = bags, confirm = cfBtn, start = sbBtn, title = ti, secs = secs }
     f:Hide()
   end
   local p = U.bagSortCfgParts
@@ -3818,17 +3796,6 @@ function U.OpenBagSortCfg()
     b.state:SetTextColor(off and 0.85 or 0.55, off and 0.45 or 0.95, off and 0.45 or 0.60)
     b:SetBackdropBorderColor(off and 0.5 or 0.85, off and 0.4 or 0.75, off and 0.3 or 0.3, 1)
   end
-  for i = 1, 3 do
-    local row = p.modes[i]
-    local sel = (DB.sortMode or "type") == row.__mode
-    row:SetBackdropColor(sel and 0.30 or 0.14, sel and 0.25 or 0.13, sel and 0.10 or 0.11, 0.95)
-    row:SetBackdropBorderColor(sel and 0.85 or 0.45, sel and 0.7 or 0.38, sel and 0.3 or 0.24, 1)
-  end
-  p.keep:SetText(tostring(tonumber(DB.sortKeepSlots) or 1))
-  local hsOn = DB.sortHsPin ~= false
-  p.hs.txt:SetText(U.L(hsOn and "开" or "关"))
-  p.hs:SetBackdropColor(hsOn and 0.12 or 0.14, hsOn and 0.24 or 0.13, hsOn and 0.13 or 0.11, 0.95)
-  p.hs:SetBackdropBorderColor(hsOn and 0.35 or 0.5, hsOn and 0.75 or 0.38, hsOn and 0.4 or 0.24, 1)
   local cfOn = DB.sortConfirm ~= false
   if p.confirm then
     p.confirm.txt:SetText(U.L(cfOn and "开" or "关"))
@@ -3883,6 +3850,12 @@ function U.BagOpen()
     if f and f.IsShown and f:IsShown() then return true end
   end
   return false
+end
+
+function U.BagSay(t)
+  if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+    DEFAULT_CHAT_FRAME:AddMessage("|cffd8c081" .. U.L(t) .. "|r")
+  end
 end
 
 function U.ApplyBagSortBtn()
@@ -4376,6 +4349,8 @@ local ticker = CreateFrame("Frame")
 ticker:SetScript("OnUpdate", function()
   -- 这一帧的时间戳只取一次，下面十几处条件判断共用
   local now = GetTime()
+  local gap = U.frameAt and (now - U.frameAt) or 0
+  U.frameAt = now
 
   -- 帧间隔只归一化一次：单帧值 > 1 视为毫秒（手机客户端可能是 16 左右）。
   -- 长按 3 秒、各处节拍累加都用这个 dt，避免毫秒单位把 5 秒存档算成每帧一次。
@@ -4383,9 +4358,10 @@ ticker:SetScript("OnUpdate", function()
   if dt > 1 then dt = dt / 1000 end
   -- 二分排查用：/abc light core 可整块停掉主循环
   if U.off and U.off.core then return end
-  -- 从后台切回时时间会跳变：取消待定的长按，避免自动弹出技能选择框
-  if dt > 1 then
+  -- 后台切回（真实时间跳变）：取消待定的长按，避免自动弹出技能选择框
+  if dt > 1 or gap > 1.5 then
     U.pressSlot = nil
+    U.pressFresh = nil
     U.pressT = U.now or 0
     U.pressBlock = (U.now or 0) + 0.8
     U.resumeAt = U.now or 0
@@ -4413,8 +4389,14 @@ ticker:SetScript("OnUpdate", function()
     local bb = G("AIbarBagSortBtn")
     if bb and bb.lbl then
       if U.bagSort then
-        -- 整理中：文字 + 呼吸金框
-        bb.lbl:SetText(U.L("整理中"))
+        local q = U.bagSort
+        local pct = ""
+        if q.dest and q.i then
+          local at = q.i
+          if at > #q.dest then at = #q.dest end
+          pct = " " .. at .. "/" .. #q.dest
+        end
+        bb.lbl:SetText(U.L("整理中") .. pct)
         local a = 0.55 + 0.35 * math.abs(math.sin((U.now or 0) * 3))
         bb:SetBackdropBorderColor(1, 0.82, 0.25, a)
         bb:SetBackdropColor(0.22, 0.19, 0.10, 0.95)
@@ -4444,9 +4426,16 @@ ticker:SetScript("OnUpdate", function()
     if cs and cs.IsShown and cs:IsShown() then pcall(cs.Hide, cs) end
     if ct and ct.IsShown and ct:IsShown() then pcall(ct.Hide, ct) end
   end
+  if U.pressSlot and U.mouseOK and type(IsMouseButtonDown) == "function" then
+    local okd, down = pcall(IsMouseButtonDown, "LeftButton")
+    if okd and not down then U.pressSlot = nil end
+  end
   if U.pressSlot then
     -- 切回前台前就按下的，一律作废，不再补开选择框
     if (U.pressT or 0) < (U.resumeAt or 0) then
+      U.pressSlot = nil
+      U.pressFresh = nil
+    elseif (U.now - (U.pressT or 0)) > 8 then
       U.pressSlot = nil
       U.pressFresh = nil
     elseif U.now - (U.pressT or 0) >= 3 then
@@ -4512,11 +4501,6 @@ ticker:SetScript("OnUpdate", function()
     if type(GameTooltip.Hide) == "function" then pcall(GameTooltip.Hide, GameTooltip) end
   end
 
-  U.preAcc = (U.preAcc or 0) + dt
-  if U.preAcc > 0.15 and (U.preIdx or 0) < 24 then
-    U.preAcc = 0
-    if not UnitAffectingCombat("player") then U.PreloadStep() end
-  end
 
   -- 动作条/技能变化：整帧只刷新一次，而且只换图标文字，不做宠物条/职业条重挂
   if (U.stealthTries or 0) > 0 then
@@ -4580,6 +4564,12 @@ ticker:SetScript("OnUpdate", function()
         U.Refresh(true)   -- 潜行换页只换图标，不做整条重排
       end
     end
+  end
+
+  U.preAcc = (U.preAcc or 0) + dt
+  if U.preAcc > 0.15 and (U.preIdx or 0) < 24 then
+    U.preAcc = 0
+    if not UnitAffectingCombat("player") then U.PreloadStep() end
   end
 
   acc5 = acc5 + dt
@@ -4674,15 +4664,131 @@ end
 
 -- ---------- 命令 ----------
 -- ---------- 背包整理 ----------
-local function bagSay(t)
-  if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
-    DEFAULT_CHAT_FRAME:AddMessage("|cffd8c081" .. U.L(t) .. "|r")
-  end
-end
+local bagSay = U.BagSay
 
 function U.BagSortLinks(bag, slot)
   local link = GetContainerItemLink and GetContainerItemLink(bag, slot)
   return link
+end
+
+local function SORT_SUB(class, sub, name)
+  local n = string.lower(name or "")
+  local function has(k)
+    return string.find(n, k, 1, true) ~= nil
+  end
+  if class == "Consumable" or class == "消耗品" then
+    if has("药水") or has("药剂") or has("合剂") or has("potion") then return 1 end
+    return 2
+  end
+  if class == "Trade Goods" or class == "商品" then
+    if has("肉") or has("鱼") or has("虾") or has("蛋") or has("奶") or has("蘑菇") then return 30 end
+    if has("布") or has("cloth") then return 31 end
+    if has("皮") or has("leather") then return 32 end
+    if has("矿") or has("锭") or has("ore") or has("bar") then return 33 end
+    if has("草") or has("花") or has("根") or has("叶") or has("herb") then return 34 end
+    if has("宝石") or has("水晶") or has("gem") then return 35 end
+    return 36
+  end
+  return 0
+end
+
+local EQUIP_WORDS = { "剑", "斧", "锤", "匕首", "小刀", "刀", "弓", "枪", "法杖", "魔杖",
+  "杖", "拳套", "盾", "头盔", "头巾", "肩", "胸甲", "护甲", "皮甲", "锁甲", "板甲",
+  "袍", "手套", "护手", "腰带", "护腕", "护腿", "靴", "鞋", "戒指", "项链", "披风",
+  "饰品", "图腾", "圣契", "神像" }
+
+local function nameLooksGear(name)
+  if type(name) ~= "string" or name == "" then return false end
+  local i
+  for i = 1, #EQUIP_WORDS do
+    if string.find(name, EQUIP_WORDS[i], 1, true) then return true end
+  end
+  return false
+end
+
+local TYPE_CANDS = {
+  equip = { "ITEM_CLASS_WEAPON", "ITEM_CLASS_ARMOR" },
+  container = { "ITEM_CLASS_CONTAINER" },
+  consume = { "ITEM_CLASS_CONSUMABLE" },
+  trade = { "ITEM_CLASS_TRADE_GOODS", "ITEM_CLASS_RECIPE" },
+  quest = { "ITEM_CLASS_QUEST" },
+}
+
+local TYPE_LIT = {
+  ["Armor"] = "equip", ["Weapon"] = "equip", ["护甲"] = "equip", ["武器"] = "equip",
+  ["Container"] = "container", ["容器"] = "container",
+  ["Consumable"] = "consume", ["消耗品"] = "consume",
+  ["Trade Goods"] = "trade", ["商品"] = "trade", ["Recipe"] = "trade", ["配方"] = "trade",
+  ["Quest"] = "quest", ["任务物品"] = "quest",
+  ["Reagent"] = "reagent", ["材料"] = "reagent",
+  ["Projectile"] = "projectile", ["弹药"] = "projectile",
+  ["Quiver"] = "container", ["箭袋"] = "container",
+  ["Key"] = "quest", ["钥匙"] = "quest",
+  ["Junk"] = "junk", ["垃圾"] = "junk",
+  ["Miscellaneous"] = "misc", ["杂项"] = "misc",
+}
+
+local CAT_RANK2 = { equip = 10, container = 25, consume = 30, trade = 40,
+  reagent = 45, projectile = 55, quest = 60, misc = 80, junk = 90 }
+
+local function typeCat(itemType)
+  if type(itemType) ~= "string" or itemType == "" then return end
+  local c = TYPE_LIT[itemType]
+  if c then return c end
+  local name, list
+  for name, list in pairs(TYPE_CANDS) do
+    local i
+    for i = 1, #list do
+      local v = _G[list[i]]
+      if type(v) == "string" and v ~= "" and v == itemType then return name end
+    end
+  end
+end
+
+U.sortInfoCache = {}
+
+function U.SortInfo(link)
+  local hit = U.sortInfoCache[link]
+  if hit then return hit[1], hit[2], hit[3], hit[4], hit[5], hit[6], hit[7] end
+  local id = tonumber(string.match(link or "", "item:(%d+)"))
+  local name, quality, itemType, subType, maxStack, eqLoc
+  if type(GetItemInfo) == "function" then
+    local ok, a, _, c, _, t, sb, ms, el = pcall(GetItemInfo, id or link)
+    if ok and type(a) == "string" then
+      name, quality, itemType, subType, maxStack, eqLoc = a, c, t, sb, ms, el
+    end
+    if not name then
+      local ok2, a2, _, c2, _, _, tc, sc, _, el2 = pcall(GetItemInfo, link)
+      if ok2 and type(a2) == "string" then
+        name, quality, itemType, subType, eqLoc = a2, c2, tc, sc, el2
+      end
+    end
+  end
+  if not name and type(link) == "string" then
+    name = string.match(link, "%[(.-)%]") or link
+  end
+  if not name then return end
+  if type(itemType) ~= "string" or itemType == "" then
+    local ok3, a3, _, _, _, _, c3, s3, _, e3 = pcall(GetItemInfo, link)
+    if ok3 and type(c3) == "string" then
+      itemType, subType = c3, s3
+      if (not eqLoc or eqLoc == "") and type(e3) == "string" then eqLoc = e3 end
+    end
+  end
+  local cat
+  if type(eqLoc) == "string" and eqLoc ~= "" then
+    cat = 10
+  else
+    local tc = typeCat(itemType)
+    if tc then cat = CAT_RANK2[tc] or 80 end
+  end
+  if not cat then
+    if nameLooksGear(name) then cat = 10 else cat = 80 end
+  end
+  local rec = { name, quality or 0, itemType, subType, cat,
+    SORT_SUB(itemType, subType, name), tonumber(maxStack) or 1 }
+  U.sortInfoCache[link] = rec
+  return rec[1], rec[2], rec[3], rec[4], rec[5], rec[6], rec[7]
 end
 
 function U.BagSortBags()
@@ -4691,13 +4797,80 @@ function U.BagSortBags()
   if DB.sortSkipBags[0] then list = {} end
   local i
   for i = 1, 4 do
-    -- 关掉整理的背包直接跳过：连格子数都不查
     if not DB.sortSkipBags[i] then
       local n = GetContainerNumSlots and GetContainerNumSlots(i) or 0
-      -- 这个客户端背包是“全部”合并窗口，单个容器框体可能没显示，不能按 IsShown 过滤
       if n and n > 0 then list[#list + 1] = i end
     end
   end
+  return list
+end
+
+function U.BagScreenOrder(bags)
+  local out, pos = {}, {}
+  local i
+  for i = 1, #bags do
+    local b = bags[i]
+    local f = G("ContainerFrame" .. (b + 1))
+    local t, l
+    if f and f.GetTop then local ok, v = pcall(f.GetTop, f) if ok then t = v end end
+    if f and f.GetLeft then local ok, v = pcall(f.GetLeft, f) if ok then l = v end end
+    pos[b] = { top = t, left = l, idx = i }
+    out[i] = b
+  end
+  table.sort(out, function(a, c)
+    local pa, pc = pos[a], pos[c]
+    if pa.top and pc.top and pa.top ~= pc.top then return pa.top > pc.top end
+    if pa.top and not pc.top then return true end
+    if pc.top and not pa.top then return false end
+    if pa.left and pc.left and pa.left ~= pc.left then return pa.left < pc.left end
+    return pa.idx < pc.idx
+  end)
+  return out
+end
+
+local function bagCount(bag, slot)
+  local cnt, locked
+  if type(GetContainerItemInfo) == "function" then
+    local ok, _, c, l = pcall(GetContainerItemInfo, bag, slot)
+    if ok then cnt, locked = c, l end
+  end
+  return tonumber(cnt) or 1, locked and true or false
+end
+
+function U.BagRecAt(bag, slot)
+  local link = U.BagSortLinks(bag, slot)
+  if not link then return nil end
+  local name, quality, itemType, subType, cat, srank, maxStack = U.SortInfo(link)
+  local cnt, locked = bagCount(bag, slot)
+  return {
+    bag = bag, slot = slot, link = link,
+    name = name or link, quality = quality or 0,
+    cat = cat or 80, sub = srank or 0,
+    cls = tostring(itemType or "") .. "|" .. tostring(subType or ""),
+    maxStack = tonumber(maxStack) or 1, count = cnt, locked = locked,
+  }
+end
+
+local function cursorBusy()
+  return (CursorHasItem and CursorHasItem()) and true or false
+end
+
+local function doMove(src, dst)
+  if not src or not dst then return false end
+  if src.locked then return false end
+  pcall(PickupContainerItem, src.bag, src.slot)
+  if not cursorBusy() then return false end
+  pcall(PickupContainerItem, dst.bag, dst.slot)
+  if cursorBusy() then
+    pcall(PickupContainerItem, src.bag, src.slot)
+  end
+  return not cursorBusy()
+end
+
+local function snapshotList(dest)
+  local list, n = {}, #dest
+  local i
+  for i = 1, n do list[i] = U.BagRecAt(dest[i].bag, dest[i].slot) end
   return list
 end
 
@@ -4705,100 +4878,42 @@ function U.BagSortStart()
   if type(PickupContainerItem) ~= "function" then bagSay("客户端不支持整理背包"); return end
   if UnitAffectingCombat and UnitAffectingCombat("player") then bagSay("战斗中不能整理背包"); return end
   if U.bagSort then return end
-  local bags = U.BagSortBags()
-  local dest, items = {}, {}
-  local bi
-  for bi = 1, #bags do
-    local bag = bags[bi]
-    local n = GetContainerNumSlots(bag) or 0
-    local sl
-    for sl = 1, n do
-      dest[#dest + 1] = { bag = bag, slot = sl }
-      local link = U.BagSortLinks(bag, sl)
-      if link and link ~= "" then
-        local pos0 = #dest
-        local name, _, quality, _, _, class, sub
-        local ok
-        if type(GetItemInfo) == "function" then ok, name, _, quality, _, _, class = pcall(GetItemInfo, link) end
-        items[#items + 1] = {
-          pos = pos0,
-          link = link,
-          name = name or link,
-          quality = quality or 0,
-          class = (class or "") .. "|" .. (sub or ""),
-        }
-      end
-    end
-  end
-  local mode = DB.sortMode or "type"
-  table.sort(items, function(a, b)
-    if mode == "merge" then
-      if a.link ~= b.link then return a.link < b.link end
-      return (a.name or "") < (b.name or "")
-    end
-    if mode == "quality" then
-      if a.quality ~= b.quality then return a.quality > b.quality end
-      if a.class ~= b.class then return a.class < b.class end
-      if a.name ~= b.name then return a.name < b.name end
-      return a.link < b.link
-    end
-    if a.class ~= b.class then return a.class < b.class end
-    if a.quality ~= b.quality then return a.quality > b.quality end
-    if a.name ~= b.name then return a.name < b.name end
-    return a.link < b.link
-  end)
-  -- 前 N 格不整理（默认第 1 格留给炉石）
-  local keep = tonumber(DB.sortKeepSlots) or 1
-  if keep < 0 then keep = 0 end
-  local hsLink
-  local i
-  local hsPin = DB.sortHsPin ~= false
-  for i = 1, #items do
-    local lk = items[i].link
-    local name = items[i].name or ""
-    if hsPin and (string.find(lk, "6948", 1, true) or string.find(name, "炉石", 1, true) or
-       string.find(string.lower(name), "hearthstone", 1, true)) then
-      hsLink = lk
+  local bags = U.BagScreenOrder(U.BagSortBags())
+  local startBag = tonumber(DB.sortStartBag) or 0
+  local si0
+  for si0 = 1, #bags do
+    if bags[si0] == startBag then
+      local rot, k = {}, 0
+      while k < #bags do rot[#rot + 1] = bags[(si0 - 1 + k) % #bags + 1] k = k + 1 end
+      bags = rot
       break
     end
   end
-  -- 参与排序的物品（排除炉石和保留格里的）
-  local order = {}
-  for i = 1, #items do
-    if items[i].link ~= hsLink and (items[i].pos or 0) > keep then
-      order[#order + 1] = items[i].link
-    end
+  local dest = {}
+  local bi, sl
+  for bi = 1, #bags do
+    local n = GetContainerNumSlots(bags[bi]) or 0
+    for sl = 1, n do dest[#dest + 1] = { bag = bags[bi], slot = sl } end
   end
-  local plan = {}
-  local si = 1
+  local items = 0
+  local i
   for i = 1, #dest do
-    if i == 1 and hsLink then
-      plan[i] = hsLink
-    elseif i <= keep then
-      plan[i] = U.BagSortLinks(dest[i].bag, dest[i].slot)
-    else
-      plan[i] = order[si]
-      si = si + 1
-    end
+    if U.BagSortLinks(dest[i].bag, dest[i].slot) then items = items + 1 end
   end
-  local pending = {}
-  for i = 1, #dest do
-    local cur = U.BagSortLinks(dest[i].bag, dest[i].slot)
-    if cur ~= plan[i] then
-      local k0 = plan[i] or false
-      pending[k0] = pending[k0] or {}
-      pending[k0][#pending[k0] + 1] = i
-    end
+  U.sortMoves, U.sortSkips = 0, 0
+  U.sortInfo = string.format("起点=背包%d 格子=%d 物品=%d", startBag + 1, #dest, items)
+  U.sortDbg = string.format("dest=%d items=%d holes=%d", #dest, items, #dest - items)
+  if items == 0 then
+    bagSay("没有读到背包物品")
+    return
   end
-  local bad0 = 0
-  for i = 1, #dest do
-    if U.BagSortLinks(dest[i].bag, dest[i].slot) ~= plan[i] then bad0 = bad0 + 1 end
+  if items >= #dest then
+    U.sortFlash = (U.now or 0) + 0.8
+    bagSay("背包没有空位")
+    return
   end
-  U.sortDbg = string.format("items=%d dest=%d order=%d keep=%d bad=%d",
-                            #items, #dest, #order, keep, bad0)
-  U.sortMoves = 0
-  U.sortSkips = 0
-  U.bagSort = { dest = dest, plan = plan, pending = pending, i = 1, next = (U.now or 0) + 0.1 }
+  U.bagSort = { dest = dest, moves = 0, maxMoves = #dest * 2 + 12,
+    next = (U.now or 0) + 0.05, stall = 0 }
   bagSay("正在整理背包")
 end
 
@@ -4810,75 +4925,75 @@ function U.BagSortStep()
     bagSay("战斗中不能整理背包")
     return
   end
-  if CursorHasItem and CursorHasItem() then
-    if not q.waitSrc then
-      U.bagSort = nil
-      bagSay("整理已停止：检测到手动操作")
+  local now = U.now or 0
+  if now < (q.next or 0) then return end
+  if q.verify then
+    local v = q.verify
+    local rec = U.BagRecAt(v.bag, v.slot)
+    if rec and rec.link == v.link then
+      q.verify, q.stall = nil, 0
+      q.next = now + 0.04
       return
     end
-    local wt = U.now or 0
-    if not q.stuckT then
-      q.stuckT = wt
-      -- 第一次卡住：把残留物品放回来源格
-      if q.waitSrc then pcall(PickupContainerItem, q.waitSrc.bag, q.waitSrc.slot) end
-    elseif (wt - q.stuckT) > 3 then
+    if now < (v.dl or 0) then return end
+    q.verify = nil
+    q.unverified = (q.unverified or 0) + 1
+    q.stall = (q.stall or 0) + 1
+    if q.unverified >= 6 then
       U.bagSort = nil
-      bagSay("整理中断：光标物品放不下")
+      U.sortDbg = "unverified"
+      bagSay("整理中止：客户端不确认移动")
+      return
     end
+    q.next = now + 0.05
     return
   end
-  q.stuckT = nil
-  q.waitSrc = nil
-
-  if (U.now or 0) < (q.next or 0) then return end
-  local i = q.i
-  if not q.dest or not q.plan then U.bagSort = nil; return end
-  local n0 = #q.dest
-  -- 一次跳过所有已经放对的格子，不再每格等 0.01 秒
-  while i <= n0 do
-    local sl0 = q.dest[i]
-    if U.BagSortLinks(sl0.bag, sl0.slot) ~= q.plan[i] then break end
-    i = i + 1
-  end
-  q.i = i
-  if i > n0 then
-    if (q.passMoves or 0) > 0 and (q.passes or 0) < 8 then
-      q.passes = (q.passes or 0) + 1
-      q.passMoves = 0
-      q.i = 1
-      q.next = (U.now or 0) + 0.03
-      return
-    end
+  if cursorBusy() then
     U.bagSort = nil
-    U.sortFlash = (U.now or 0) + 0.8
+    bagSay("整理已停止：光标上有物品")
+    return
+  end
+  if (U.sortMoves or 0) > (q.maxMoves or 999) or (q.stall or 0) > 12 then
+    U.bagSort = nil
+    bagSay("整理已中止")
+    return
+  end
+  local dest, n = q.dest, #q.dest
+  local list = snapshotList(dest)
+  local hole
+  local i
+  for i = 1, n do
+    if not list[i] then hole = i break end
+  end
+  if not hole then
+    U.bagSort = nil
+    U.sortFlash = now + 0.8
+    U.sortDbg = string.format("done moves=%d", U.sortMoves or 0)
     bagSay("背包已整理")
     if U.Save then U.Save() end
     return
   end
-  local sl = q.dest[i]
-  local want = q.plan[i]
-  local dlink = U.BagSortLinks(sl.bag, sl.slot)
-  if dlink == want then q.i = i + 1; q.next = (U.now or 0) + 0.01; return end
-  local j
-  for j = 1, #q.dest do
-    local src = q.dest[j]
-    if U.BagSortLinks(src.bag, src.slot) == want then
-      U.sortMoves = (U.sortMoves or 0) + 1
-      q.passMoves = (q.passMoves or 0) + 1
-      PickupContainerItem(src.bag, src.slot)
-      PickupContainerItem(sl.bag, sl.slot)
-      if CursorHasItem and CursorHasItem() then
-        PickupContainerItem(src.bag, src.slot)
-      end
-      q.next = (U.now or 0) + 0.06
-      q.waitSrc = src
-      q.waitT = U.now or 0
-      q.i = i + 1
-      return
-    end
+  local donor
+  for i = n, hole + 1, -1 do
+    local rec = list[i]
+    if rec and not rec.locked then donor = rec break end
   end
-  U.sortSkips = (U.sortSkips or 0) + 1
-  q.i = i + 1
+  if not donor then
+    U.bagSort = nil
+    U.sortFlash = now + 0.8
+    U.sortDbg = string.format("done moves=%d", U.sortMoves or 0)
+    bagSay("背包已整理")
+    if U.Save then U.Save() end
+    return
+  end
+  if doMove(donor, dest[hole]) then
+    U.sortMoves = (U.sortMoves or 0) + 1
+    q.verify = { bag = dest[hole].bag, slot = dest[hole].slot, link = donor.link, dl = now + 1.5 }
+    q.next = now + 0.1
+  else
+    q.stall = (q.stall or 0) + 1
+    q.next = now + 0.15
+  end
 end
 
 SLASH_EVALBARCMD1 = "/abc"
@@ -5285,8 +5400,37 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     return
   elseif msg == "sort" then U.BagSortStart(); return
   elseif msg == "sortdbg" then
+    say(tostring(U.sortInfo or ""))
     say("整理统计：" .. tostring(U.sortDbg) .. " moves=" .. tostring(U.sortMoves) ..
         " skips=" .. tostring(U.sortSkips) .. " running=" .. tostring(U.bagSort ~= nil))
+    local shown = 0
+    local s2
+    for s2 = 1, (GetContainerNumSlots(0) or 0) do
+      local lk = U.BagSortLinks(0, s2)
+      if lk and shown < 6 then
+        shown = shown + 1
+        local nm, _, cls, sub, cat = U.SortInfo(lk)
+        say(s2 .. ". " .. tostring(nm) .. " [" .. tostring(cls) .. "] rank=" .. tostring(cat))
+      end
+    end
+    local bad = 0
+    local b2
+    for b2 = 0, 4 do
+      local n2 = GetContainerNumSlots(b2) or 0
+      local s3
+      for s3 = 1, n2 do
+        local lk = U.BagSortLinks(b2, s3)
+        if lk then
+          local nm, _, cls, sub, cat = U.SortInfo(lk)
+          if (cat or 70) >= 70 and bad < 6 then
+            bad = bad + 1
+            say("未知类 背包" .. (b2 + 1) .. "-" .. s3 .. " " .. tostring(nm) ..
+                " [" .. tostring(cls) .. "]")
+          end
+        end
+      end
+    end
+    if bad == 0 then say("没有未知分类的物品") end
     return
   elseif msg == "bag" or msg:sub(1, 4) == "bag " then
     DB.sortSkipBags = DB.sortSkipBags or {}
@@ -5303,16 +5447,9 @@ SlashCmdList["EVALBARCMD"] = function(msg)
       say(L("整理背包 0~4：") .. table.concat(st, " "))
     end
     return
-  elseif msg:sub(1, 5) == "keep " then
-    local n = tonumber(msg:sub(6))
-    if n and n >= 0 and n <= 8 then
-      DB.sortKeepSlots = math.floor(n)
-      say(L("整理保留格数：") .. DB.sortKeepSlots)
-      U.Save(true)
-    else
-      say(L("用法：/abc keep 0~8"))
-    end
-    return
+  elseif msg == "sortstop" then
+    U.bagSort = nil
+    say(L("整理已停止"))
   elseif msg == "move" then U.SetMovable(not DB.move)
   elseif msg == "macro" then
     local gen, char = 0, 0
@@ -5381,9 +5518,9 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     say("/abc lang zh|en|auto　界面语言")
     say("/abc sort　整理背包")
     say("/abc bag N　第 N 个背包是否参与整理（0=原生背包）")
-    say("/abc keep N　保留前 N 格不整理")
     say("/abc bags　查看各背包整理开关")
     say("/abc sortdbg　整理统计（排查用）")
+    say("/abc sortstop　强制停止整理")
     say("/abc rt　恢复默认设置（清空存档，不可撤销）")
     say("/abc np　姓名版相关 CVar 当前值")
     say("操作：空格子左键选技能/宏/物品；有技能短按施放，长按 3 秒或右键换技能")
@@ -5391,7 +5528,7 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     say("界面：「模块」页关掉哪块就还回原生")
     return
   else
-    say("/abc skin | move | pc | chatbar | lock | lang | sort | bag | keep | bags | sortdbg | rt | np | help")
+    say("/abc skin | move | pc | chatbar | lock | lang | sort | bag | bags | sortdbg | rt | np | help")
     return
   end
   U.Refresh()

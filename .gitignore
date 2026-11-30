@@ -11,3 +11,5 @@ test-layout.lua
 test-thumb.lua
 aibar/
 AIbarProbe/
+test-sort.lua
+test-press.lua
