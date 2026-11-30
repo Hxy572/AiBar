@@ -8100,23 +8100,13 @@ U.page6H = (function()
   local HS_ZH = {
     "【模块页 · 模块开关】",
     "点一下切换开关，绿边=开。",
-    "动作条：关掉还原原生主条。",
-    "职业栏：关掉还原原生形态栏。",
-    "辅助：一次开关「跳」和「目」。",
-    "快捷键：只隐藏屏幕上那个按钮。",
-    "整理：只隐藏背包上的整理按钮。",
     "配置按钮：关掉后仍可用 /ab 打开面板。",
-    "",
-    "【模块页 · 编辑】",
     "解锁移动：各组件出现「拖动」，直接拖。",
     "编辑模式：点屏幕上组件选中，",
-    "　也可以直接点模块页里的按钮。",
-    "　方向键微调，5/10/20/40 是步长。",
-    "　缩小/放大：调大小。",
-    "　隐藏：选中跳跃/目标时出现，只藏这个。",
-    "重复点「辅助」在跳跃/目标之间切换。",
-    "重复点「动作条」在第1~4条之间切换。",
+    "重复点「动作条」在第1~4条之间切换，其他类似",
     "重置位置：二次确认，恢复默认位置。",
+    "快捷键60 秒无操作自动关闭。命令 /mm。",
+    "",
     "",
     "【目标按钮】",
     "点击：在可攻击目标间切换。",
@@ -8126,10 +8116,6 @@ U.page6H = (function()
     "目标死亡/友善/没有目标：点一下重选。",
     "长按 0.5 秒锁定：文字变「锁」、边框变红；",
     "再长按一次或目标死亡即解除。",
-    "",
-    "【快捷键按钮】",
-    "点开下拉选 Shift/Ctrl/Alt/右键/全部关闭。",
-    "60 秒无操作自动关闭。命令 /mm。",
     "",
     "【背包整理】",
     "开背包点「整理」，3 秒内再点一次确认。",
@@ -8145,41 +8131,27 @@ U.page6H = (function()
     "【常见问题】",
     "动作条不见：模块页看「动作条」是否关了。",
     "切不到怪：超距离/不在面向/已锁定。",
-    "整理按钮位置怪：编辑模式选中「整理」再拖。",
+    "整理按钮位置不对：编辑模式选中「整理」再拖。",
   }
   local HS_EN = {
     "[Modules - switches]",
     "Tap to toggle; green border = on.",
-    "Bar: turning it off restores the native bar.",
-    "Class bar: off restores native shapeshift bar.",
-    "Utility: switches Jump and Target together.",
-    "Hotkey: hides the on-screen hotkey button.",
-    "Sort: hides the sort button on the bag.",
-    "Config: off still opens by /ab.",
-    "",
-    "[Modules - Edit]",
+    "Config: off still opens the panel by /ab.",
     "Unlock move: drag handles appear, drag directly.",
     "Edit mode: tap a component to select it,",
-    "  or tap the module buttons instead.",
-    "  Arrow keys nudge, 5/10/20/40 sets step.",
-    "  Scale -/+ resizes it.",
-    "  Hide: only for Jump/Target, hides that one.",
-    "Tap Utility again to switch Jump <-> Target.",
-    "Tap Bar again to switch bar 1-4.",
+    "Tap Bar again to cycle bars 1-4, others similar.",
     "Reset: confirm twice, restores default pos.",
+    "Hotkey auto-off after 60s. Command /mm.",
+    "",
     "",
     "[Target button]",
     "Tap: cycles attackable targets.",
     "Melee: prefer close, wider facing cone.",
     "Ranged: prefer some distance, avoid hugging.",
-    "Out of range is skipped (melee 11yd, ranged 28yd).",
+    "Out of range skipped (melee 11yd, ranged 28yd).",
     "Dead / friendly / no target: tap to re-target.",
-    "Hold 0.5s to lock: label turns Lock, red border;",
+    "Hold 0.5s to lock: label Lock, red border;",
     "hold again or target dies to unlock.",
-    "",
-    "[Hotkey button]",
-    "Tap and pick Shift / Ctrl / Alt / Right-click / Off.",
-    "Auto off after 60s. Command /mm.",
     "",
     "[Bag sort]",
     "Open bag, tap Sort, tap again within 3s.",
@@ -8196,7 +8168,17 @@ U.page6H = (function()
     "Cannot target: out of range / not facing / locked.",
     "Sort button misplaced: Edit mode, select Sort, drag.",
   }
-  local PER = 11
+  -- 字号取按钮字体小一号，行高按字号算；面板高度固定，行数由高度反推
+  local fn, fsz = nil, 12
+  if GameFontNormal and GameFontNormal.GetFont then
+    local ok, a, b = pcall(GameFontNormal.GetFont, GameFontNormal)
+    if ok then fn, fsz = a, b end
+  end
+  local FSZ = (tonumber(fsz) or 12) - 1
+  local LH = FSZ + 5
+  local PANEL_H = 420
+  local TEXT_H = PANEL_H - 210
+  local PER = math.max(6, math.floor(TEXT_H / LH))
   local page = 1
 
   local function list()
@@ -8207,16 +8189,18 @@ U.page6H = (function()
   local y = TOP
   section("说明", y); y = y - SGAP
 
+
   local tf = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   tf:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 4)
-  tf:SetWidth(334)
-  tf:SetHeight(PER * 17)
+  tf:SetWidth(322)
+  tf:SetHeight(TEXT_H)
+  if fn then pcall(tf.SetFont, tf, fn, FSZ, "OUTLINE") end
   if tf.SetJustifyH then tf:SetJustifyH("LEFT") end
   if tf.SetJustifyV then tf:SetJustifyV("TOP") end
   reg(tf)
 
   local pager = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  pager:SetPoint("TOPLEFT", p, "TOPLEFT", PADX + 250, y - 4 - PER * 17 - 10)
+  pager:SetPoint("TOPLEFT", p, "TOPLEFT", PADX + 240, y - 4 - PER * LH - 16)
   reg(pager)
 
   local function paint()
@@ -8233,14 +8217,20 @@ U.page6H = (function()
     if pager.SetText then pager:SetText(page .. "/" .. total) end
   end
 
-  local pb = mkBtn("上一页", 14, y - 4 - PER * 17 - 4, 80, 30, function()
+  local pb = mkBtn("上一页", 14, y - 4 - PER * LH - 10, 80, 30, function()
     page = math.max(1, page - 1)
     paint()
   end)
-  local nb = mkBtn("下一页", 98, y - 4 - PER * 17 - 4, 80, 30, function()
+  local nb = mkBtn("下一页", 98, y - 4 - PER * LH - 10, 80, 30, function()
     page = math.min(math.max(1, math.ceil(#list() / PER)), page + 1)
     paint()
   end)
+  pb:ClearAllPoints()
+  pb:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 58)
+  nb:ClearAllPoints()
+  nb:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 98, 58)
+  pager:ClearAllPoints()
+  pager:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 254, 68)
   paint()
   U.regI18n(function()
     if pb and pb.lbl then pb.lbl:SetText(U.L("上一页")) end
@@ -8248,7 +8238,7 @@ U.page6H = (function()
     page = 1
     paint()
   end)
-  return -y + PER * 17 + 122
+  return PANEL_H
 end)()
 
 -- ===== 选项卡(无关闭按钮) =====
