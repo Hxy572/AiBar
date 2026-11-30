@@ -1138,8 +1138,9 @@ function U.InTargetRange(unit)
   local melee = U.IsMeleeClass and U.IsMeleeClass()
   local ok
   if melee then
-    ok = CheckInteractDistance(unit, 2)   -- 约 11 码
-    if not ok then ok = CheckInteractDistance(unit, 3) end
+    -- 客户端只给 5/10/11/28 这几档，近战取 28 档（20 在 10~28 之间，无法精确）
+    ok = CheckInteractDistance(unit, 4)
+    if not ok then ok = CheckInteractDistance(unit, 2) end
   else
     ok = CheckInteractDistance(unit, 1)   -- 约 28 码
   end
@@ -1182,9 +1183,9 @@ function U.FrontTargets()
     local closeness = dy / (sh / 2)          -- -1 顶部(远) .. 1 底部(贴脸)
     local facing = math.abs(dx) / (sw / 2)   -- 0 正中 .. 1 边缘
     if melee then
-      -- 近战：面向范围放宽，越近越优先
+      -- 近战：先比距离（越近越靠前），再比面向
       e.front = facing <= 0.55
-      e.score = facing * 80 + (0.6 - closeness) * 45
+      e.score = (0.6 - closeness) * 100 + facing * 30
     else
       -- 远程：面向内 > 有距离（不贴脸） > 居中
       e.front = facing <= 0.30
@@ -1302,6 +1303,23 @@ function U.DoTargetAct()
   end
   if type(ClearTarget) == "function" then pcall(ClearTarget) end
   pcall(TargetNearestEnemy)
+end
+
+-- 目标丢失/死亡/变友善时自动解除锁定
+do
+  local ev = CreateFrame("Frame")
+  pcall(ev.RegisterEvent, ev, "PLAYER_TARGET_CHANGED")
+  ev:SetScript("OnEvent", function()
+    if not U.lockedTarget then return end
+    local ok = (type(UnitExists) == "function") and UnitExists("target")
+    local same = ok and (U.TargetKey("target") == U.lockedTarget)
+    local dead = (type(UnitIsDead) == "function") and ok and UnitIsDead("target")
+    local can = (type(UnitCanAttack) == "function") and ok and UnitCanAttack("player", "target")
+    if (not ok) or (not same) or dead or (not can) then
+      U.lockedTarget = nil
+      if U.TargetLockVisual then pcall(U.TargetLockVisual) end
+    end
+  end)
 end
 
 do
