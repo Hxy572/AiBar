@@ -97,7 +97,7 @@ local LOC = {
     ["第 "] = "No. ",
     ["炉石放最前"] = "Hearth first", ["顺序起点背包"] = "Start bag",
     ["目大"] = "Target+", ["目小"] = "Target-", ["目标"] = "Target",
-    ["目标反转"] = "Reverse target", ["锁定"] = "Lock",
+    ["目标反转"] = "Reverse target", ["锁定"] = "Lock", ["目标已锁定"] = "Target locked", ["已解锁"] = "Unlocked",
     ["锁定技能"] = "Lock", ["预览"] = "Preview",
     ["预览目标"] = "Preview target", ["重置位置"] = "Reset", ["重置"] = "Reset",
     ["重置施法条位置"] = "Reset cast pos",
@@ -1442,11 +1442,45 @@ function U.TargetLockVisual()
   end
 end
 
+-- 屏幕中间的一句话提示（2 秒后自己消失），用在锁定这类一次性反馈上
+do
+  local f = CreateFrame("Frame", "AIbarToast", UIParent)
+  f:SetWidth(140)
+  f:SetHeight(30)
+  f:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
+  if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
+  -- 不要背景框：只飘一行字
+  local txt = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  txt:SetPoint("CENTER", f, "CENTER", 0, 0)
+  txt:SetText("")
+  if txt.SetAlpha then pcall(txt.SetAlpha, txt, 0.8) end
+  if txt.SetTextColor then pcall(txt.SetTextColor, txt, 1, 0.9, 0.62) end
+  f.txt = txt
+  local left = 0
+  f:SetScript("OnUpdate", function()
+    left = left - (arg1 or 0)
+    if left <= 0 then f:Hide() end
+  end)
+  f:Hide()
+  function U.Toast(msg, secs)
+    if not msg or msg == "" then return end
+    txt:SetText(msg)
+    local w = txt.GetStringWidth and txt:GetStringWidth()
+    if type(w) ~= "number" then w = 140 end
+    f:SetWidth(math.max(120, w + 28))
+    left = tonumber(secs) or 2
+    f:Show()
+  end
+end
+
+-- 只有玩家自己长按 锁定/解锁 才弹提示；目标死亡/丢失的自动解锁不弹
 function U.ToggleTargetLock()
   if U.lockedTarget then
     U.lockedTarget = nil
+    if U.Toast then pcall(U.Toast, U.L("已解锁"), 2) end
   elseif type(UnitExists) == "function" and UnitExists("target") then
     U.lockedTarget = U.TargetKey("target")
+    if U.Toast then pcall(U.Toast, U.L("目标已锁定"), 2) end
   end
   U.TargetLockVisual()
 end
@@ -8963,7 +8997,7 @@ U.page6H = (function()
     "远程优先有距离的、避开贴脸。",
     "超出距离不选：近战约 11 码，远程约 28 码。",
     "目标死亡/友善/没有目标：点一下重选。",
-    "长按 0.5 秒锁定：文字变「锁」、边框变红；",
+    "长按 0.5 秒锁定：文字变「锁」、边框变红，屏幕中间提示「目标已锁定」/「已解锁」（只有自己按才弹）；",
     "再长按一次或目标死亡即解除。",
     "",
     "【背包整理】",
