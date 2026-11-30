@@ -16,7 +16,7 @@ AIbarDB = AIbarDB or {}
 AIbarDBC = AIbarDBC or {}
 local DB = AIbarDB
 local D = { cols = 6, icon = 72, gap = 8, skin = false,
-            move = false, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortStartBag = 0, hideEmpty = false, hideMacroName = false, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
+            move = false, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortStartBag = 0, sortHearthFirst = true, hideEmpty = false, hideMacroName = false, bar2 = false, bar3 = false, bar4 = false, curBar = 1, classBar = true, classScale = 1,
             jumpOn = true, targetOn = true, auxOn = true, funcBtn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
             resOn = true, resScale = 1, resWidth = 200, resBg = true, resCombatOnly = false, resAlpha = 1, 
             resOrder = { "power", "combo", "self", "target", "pet", "shard" },
@@ -40,7 +40,7 @@ end
 if type(DB.resTxt) ~= "table" then DB.resTxt = {} end
 if DB.resTxt.shard == nil then DB.resTxt.shard = true end
 
-local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortConfirm", "bagSortFollow", "sortSkipBags", "sortStartBag", "bagSortAnchor", "hideEmpty", "hideMacroName", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
+local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortConfirm", "bagSortFollow", "sortSkipBags", "sortStartBag", "sortHearthFirst", "bagSortAnchor", "hideEmpty", "hideMacroName", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
                "npInit", "rlButton", "cfgBtn", "sortBtn", "anchor", "rlAnchor", "bagSortAnchor", "cfgAnchor",
                "classBar", "classScale", "classAnchor", "cfgScale",
                "jumpOn", "targetOn", "auxOn", "funcBtn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
@@ -3994,7 +3994,7 @@ function U.OpenBagSortCfg()
     section(-172, "其它")
     local sbLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     sbLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -208)
-    sbLbl:SetText(U.L("顺序起点背包"))
+    sbLbl:SetText(U.L("炉石放最前"))
     local sbBtn = CreateFrame("Button", nil, f)
     sbBtn:SetWidth(64); sbBtn:SetHeight(28)
     sbBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 250, -202)
@@ -4006,7 +4006,7 @@ function U.OpenBagSortCfg()
     sbt:SetPoint("CENTER", sbBtn, "CENTER")
     sbBtn.txt = sbt
     sbBtn:SetScript("OnClick", function()
-      DB.sortStartBag = ((tonumber(DB.sortStartBag) or 0) + 1) % 5
+      DB.sortHearthFirst = not (DB.sortHearthFirst ~= false)
       if U.BagSortCfgRefresh then U.BagSortCfgRefresh() end
       if U.Save then U.Save(true) end
     end)
@@ -4066,6 +4066,12 @@ function U.OpenBagSortCfg()
     b.state:SetText(U.L(off and "关" or "开"))
     b.state:SetTextColor(off and 0.85 or 0.55, off and 0.45 or 0.95, off and 0.45 or 0.60)
     b:SetBackdropBorderColor(off and 0.5 or 0.85, off and 0.4 or 0.75, off and 0.3 or 0.3, 1)
+  end
+  local hOn = DB.sortHearthFirst ~= false
+  if p.start then
+    p.start.txt:SetText(U.L(hOn and "开" or "关"))
+    p.start:SetBackdropColor(hOn and 0.12 or 0.14, hOn and 0.24 or 0.13, hOn and 0.13 or 0.11, 0.95)
+    p.start:SetBackdropBorderColor(hOn and 0.35 or 0.5, hOn and 0.75 or 0.38, hOn and 0.4 or 0.24, 1)
   end
   local cfOn = DB.sortConfirm ~= false
   if p.confirm then
@@ -4153,7 +4159,9 @@ function U.ApplyBagSortBtn()
     end
   end
   if U.sortArm and (U.now or 0) > (U.sortUntil or 0) then U.sortArm = nil end
-  b.lbl:SetText(U.L(U.sortArm and "再次确认" or "整理"))
+  if not U.bagSort then
+    b.lbl:SetText(U.L(U.sortArm and "再次确认" or "整理"))
+  end
   b:Show()
   if b.SetAlpha then pcall(b.SetAlpha, b, 1) end
   if b.EnableMouse then pcall(b.EnableMouse, b, true) end
@@ -5167,16 +5175,7 @@ function U.BagSortStart()
   if UnitAffectingCombat and UnitAffectingCombat("player") then bagSay("战斗中不能整理背包"); return end
   if U.bagSort then return end
   local bags = U.BagScreenOrder(U.BagSortBags())
-  local startBag = tonumber(DB.sortStartBag) or 0
-  local si0
-  for si0 = 1, #bags do
-    if bags[si0] == startBag then
-      local rot, k = {}, 0
-      while k < #bags do rot[#rot + 1] = bags[(si0 - 1 + k) % #bags + 1] k = k + 1 end
-      bags = rot
-      break
-    end
-  end
+  local startBag = 0
   local dest = {}
   local bi, sl
   for bi = 1, #bags do
@@ -5193,11 +5192,6 @@ function U.BagSortStart()
   U.sortDbg = string.format("dest=%d items=%d holes=%d", #dest, items, #dest - items)
   if items == 0 then
     bagSay("没有读到背包物品")
-    return
-  end
-  if items >= #dest then
-    U.sortFlash = (U.now or 0) + 0.8
-    bagSay("背包没有空位")
     return
   end
   U.bagSort = { dest = dest, moves = 0, maxMoves = #dest * 2 + 12,
@@ -5248,12 +5242,103 @@ function U.BagSortStep()
   end
   local dest, n = q.dest, #q.dest
   local list = snapshotList(dest)
+  local function isHearth(rec)
+    if not rec or not rec.link then return false end
+    local id = tonumber(string.match(rec.link, "item:(%d+)"))
+    return id == 6948 or (string.find(rec.link, "炉石", 1, true) ~= nil)
+  end
+
+  -- 炉石固定到「原生背包第一格」，没有原生背包才用顺序第一格
+  if DB.sortHearthFirst ~= false then
+    local hTarget = 1
+    local i2
+    for i2 = 1, n do
+      if dest[i2].bag == 0 and dest[i2].slot == 1 then hTarget = i2 break end
+    end
+    local hj
+    for i2 = 1, n do
+      if isHearth(list[i2]) then hj = i2 break end
+    end
+    if hj and hj ~= hTarget then
+      local first = list[hTarget]
+      if not (first and first.locked) then
+        if doMove(list[hj], dest[hTarget]) then
+          U.sortMoves = (U.sortMoves or 0) + 1
+          q.verify = { bag = dest[hTarget].bag, slot = dest[hTarget].slot, link = list[hj].link, dl = now + 1.5 }
+          q.next = now + 0.1
+          return
+        end
+      end
+    end
+  end
+  local nItems = n
+  -- 排序优先级（数字越小越靠前）：
+  -- 装备按品质（灰装当垃圾）→ 消耗品（药水先、食物后）→ 材料（专业材料先）→ 其它 → 垃圾
+  local MAT_ORDER = { [34] = 1, [33] = 2, [32] = 3, [31] = 4, [35] = 5, [30] = 6, [36] = 7 }
+  local function rankOf(rec)
+    if not rec or not rec.link then return 900 end
+    if DB.sortHearthFirst ~= false and isHearth(rec) then return 0 end
+    local name, quality, itemType, subType, cat, sub = U.SortInfo(rec.link)
+    local q = tonumber(quality) or 0
+    local it = tostring(itemType or "")
+    if cat == 10 then
+      if q <= 0 then return 900 end           -- 灰色装备按垃圾
+      if q <= 1 then return 500 end           -- 白装排在材料后面
+      return 100 + (6 - math.min(q, 6)) * 5   -- 紫 < 蓝 < 绿
+    end
+    if it == "Consumable" or it == "消耗品" then
+      if sub == 1 then return 300 end         -- 药水/药剂/合剂
+      return 320                              -- 食物及其它消耗品
+    end
+    if it == "Trade Goods" or it == "商品" then
+      return 400 + (MAT_ORDER[sub] or 7)
+    end
+    if q <= 0 then return 950 end             -- 灰色杂项
+    return 800
+  end
+  local function orderSwap()
+    local si, di
+    local i2
+    for i2 = 1, nItems do
+      local rec = list[i2]
+      if rec and not rec.locked then
+        local r0 = rankOf(rec)
+        local best, bestRank
+        local j2
+        for j2 = nItems, i2 + 1, -1 do
+          local rec2 = list[j2]
+          if rec2 and not rec2.locked then
+            local r2 = rankOf(rec2)
+            if r2 < r0 and (not bestRank or r2 < bestRank) then
+              best, bestRank = j2, r2
+            end
+          end
+        end
+        if best then
+          si, di = i2, best
+          break
+        end
+      end
+    end
+    if not (si and di) then return false end
+    if doMove(list[di], dest[si]) then
+      U.sortMoves = (U.sortMoves or 0) + 1
+      q.verify = { bag = dest[si].bag, slot = dest[si].slot, link = list[di].link, dl = now + 1.5 }
+      q.next = now + 0.1
+    else
+      q.stall = (q.stall or 0) + 1
+      q.next = now + 0.15
+    end
+    return true
+  end
+
   local hole
   local i
   for i = 1, n do
     if not list[i] then hole = i break end
   end
   if not hole then
+    if orderSwap() then return end
     U.bagSort = nil
     U.sortFlash = now + 0.8
     U.sortDbg = string.format("done moves=%d", U.sortMoves or 0)
@@ -5261,12 +5346,25 @@ function U.BagSortStep()
     if U.Save then U.Save() end
     return
   end
-  local donor
+  local donor, donorRank
   for i = n, hole + 1, -1 do
     local rec = list[i]
-    if rec and not rec.locked then donor = rec break end
+    if rec and not rec.locked then
+      -- 炉石固定在 1 号格，不当作补空位的来源
+      if DB.sortHearthFirst ~= false and isHearth(rec) then
+        rec = nil
+      end
+    end
+    if rec and not rec.locked then
+      -- 装备 > 消耗品 > 其它：空位优先填优先级最高的那件
+      local r = rankOf(rec)
+      if not donorRank or r < donorRank then
+        donor, donorRank = rec, r
+      end
+    end
   end
   if not donor then
+    if orderSwap() then return end
     U.bagSort = nil
     U.sortFlash = now + 0.8
     U.sortDbg = string.format("done moves=%d", U.sortMoves or 0)
