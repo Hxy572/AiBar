@@ -13,3 +13,10 @@ aibar/
 AIbarProbe/
 test-sort.lua
 test-press.lua
+AIbarQuest/
+OneKeyIcon/
+test-barhide.lua
+test-bagchat.lua
+MobileMod/
+test-mobilemod.lua
+test-aux.lua
