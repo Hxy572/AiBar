@@ -1,0 +1,14 @@
+<Bindings>
+  <Binding name="AIBAR_SLOT1" header="AIBAR">AIBAR_KeySlot(1)</Binding>
+  <Binding name="AIBAR_SLOT2" header="AIBAR">AIBAR_KeySlot(2)</Binding>
+  <Binding name="AIBAR_SLOT3" header="AIBAR">AIBAR_KeySlot(3)</Binding>
+  <Binding name="AIBAR_SLOT4" header="AIBAR">AIBAR_KeySlot(4)</Binding>
+  <Binding name="AIBAR_SLOT5" header="AIBAR">AIBAR_KeySlot(5)</Binding>
+  <Binding name="AIBAR_SLOT6" header="AIBAR">AIBAR_KeySlot(6)</Binding>
+  <Binding name="AIBAR_SLOT7" header="AIBAR">AIBAR_KeySlot(7)</Binding>
+  <Binding name="AIBAR_SLOT8" header="AIBAR">AIBAR_KeySlot(8)</Binding>
+  <Binding name="AIBAR_SLOT9" header="AIBAR">AIBAR_KeySlot(9)</Binding>
+  <Binding name="AIBAR_SLOT10" header="AIBAR">AIBAR_KeySlot(10)</Binding>
+  <Binding name="AIBAR_SLOT11" header="AIBAR">AIBAR_KeySlot(11)</Binding>
+  <Binding name="AIBAR_SLOT12" header="AIBAR">AIBAR_KeySlot(12)</Binding>
+</Bindings>
