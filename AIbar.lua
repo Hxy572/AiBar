@@ -9067,8 +9067,9 @@ sizeBtns[1] = mkBtn("缩小", 14, y - 8, 80, 30, function() scaleStep(false); re
 sizeBtns[2] = mkBtn("放大", 98, y - 8, 80, 30, function() scaleStep(true); refresh() end)
 sizeBtns[3] = mkBtn("显示", 182, y - 8, 80, 30, function() microShow(); refresh() end)
 bAuxHide = mkBtn("隐藏", 182, y - 8, 80, 30, function()
-  local si = DB.tuneSel or 6
-  local key = (si == 8) and "targetOn" or "jumpOn"
+  local si = DB.tuneSel or JUMP
+  -- 选中「跳跃」改 jumpOn，选中「目标」改 targetOn（原来是 si==8，永远对不上，只会隐跳）
+  local key = (si == TARGET) and "targetOn" or "jumpOn"
   DB[key] = (DB[key] == false) and true or false
   U.Geo = true
   if U.ApplyModules then pcall(U.ApplyModules) end
@@ -9109,29 +9110,30 @@ U.page4Compact = PAGE5_H - 162   -- 关掉微调模式时少掉十字格/数值/
 U.page6H = (function()
   curTab = 5
   local HS_ZH = {
-    "【开关】",
-    "点击按钮开关组件，关闭恢复原生功能。",
-    "配置按钮关闭后仍可用 /ab 打开配置面板。",
+    "模块页说明",
     "",
-    "【编辑】",
+    "[开关]",
+    "点击按钮开关组件，关闭恢复原生功能。",
+    "配置按钮关闭可用 /ab 打开配置面板。",
+    "",
+    "[编辑]",
     "打开编辑模式可点击模块按钮微调组件。",
-    "背包整理按钮可直接拖动，在编辑模式配置。",
-    "动作条、施法条、辅助按钮可重复点击，",
-    "在不同对象之间切换。",
+    "整理组件可直接拖动，在编辑模式配置。",
+    "动作条、施法条、辅助按钮可重复点击在不同对象之间切换。",
     "解锁移动后可直接拖动组件。",
     "",
-    "【目标按钮】",
+    "[目标按钮]",
     "点击：在可攻击目标间切换。",
-    "近战优先面向近距离的目标。",
+    "近战优先面向近距离的目标",
     "超出距离不选：近战约 11 码，远程约 28 码。",
     "目标死亡/友善/没有目标：点一下重选。",
     "长按锁定当前目标，文字变「锁」，屏幕出现提示。",
     "再次长按或目标死亡自动解除。",
     "",
-    "【首次安装】",
+    "[首次安装]",
     "让组件大小、位置都恢复到默认状态。",
     "",
-    "【常用命令】",
+    "[常用命令]",
     "/ab 打开面板",
     "/abc help 全部命令",
     "/abc move 移动模式",
@@ -9140,26 +9142,24 @@ U.page6H = (function()
     "/abc rt 恢复默认",
   }
   local HS_EN = {
+    "Module page",
+    "",
     "[Switches]",
-    "Tap a button to toggle a module;",
-    "off restores the original UI.",
-    "Config button off: /ab still opens the panel.",
+    "Tap a button to toggle a module; off restores the original UI.",
+    "Config button off: /ab opens the config panel.",
     "",
     "[Edit]",
-    "Open Edit mode, then tap module buttons",
-    "to fine-tune components.",
-    "Bag sort button can be dragged directly;",
-    "configure it in Edit mode.",
-    "Bar / castbar / assist buttons: tap again",
-    "to cycle between objects.",
-    "Unlock Move, then drag components directly.",
+    "Open Edit mode, then tap module buttons to fine-tune.",
+    "Sort component can be dragged directly; configure it in Edit mode.",
+    "Bar / castbar / assist buttons: tap again to cycle objects.",
+    "After Unlock Move, drag components directly.",
     "",
     "[Target button]",
     "Tap: cycles attackable targets.",
-    "Melee: prefer close targets in front.",
-    "Out of range skipped (melee 11yd, ranged 28yd).",
+    "Melee prefers targets close and in front.",
+    "Out of range skipped: melee ~11 yd, ranged ~28 yd.",
     "Dead / friendly / no target: tap to re-target.",
-    "Hold to lock: label turns Lock, hint on screen.",
+    "Hold to lock current target; label turns Lock, hint shown.",
     "Hold again or target dies to unlock.",
     "",
     "[First install]",
