@@ -3032,16 +3032,34 @@ local function updateRes()
     local hp = UnitHealth("player") or 0
     local hpmax = UnitHealthMax("player") or 1
     if hpmax < 1 then hpmax = 1 end
-    local sw = math.max(2, barW * (hp / hpmax))
+    local pct = hp / hpmax
+    local sw = math.max(2, barW * pct)
     if selfBar.__last ~= sw then selfBar.__last = sw; selfBar:SetWidth(sw) end
+    -- 血量颜色：60% 以上绿、30~59% 黄、30% 以下红
+    local col
+    if pct >= 0.6 then col = "g"
+    elseif pct >= 0.3 then col = "y"
+    else col = "r" end
+    if selfBar.__col ~= col then
+      selfBar.__col = col
+      if col == "g" then selfBar:SetTexture(0.25, 0.80, 0.35, 0.95)
+      elseif col == "y" then selfBar:SetTexture(0.95, 0.80, 0.18, 0.95)
+      else selfBar:SetTexture(0.90, 0.22, 0.18, 0.95) end
+    end
   end
 
   if DB.resTarget then
-    local hp = UnitHealth("target") or 0
-    local hpmax = UnitHealthMax("target") or 1
-    if hpmax < 1 then hpmax = 1 end
-    local tw = math.max(2, barW * (hp / hpmax))
-    if targetBar.__last ~= tw then targetBar.__last = tw; targetBar:SetWidth(tw) end
+    -- 目标血量可能是隐藏的（最大值为 0）：这时整条都不画，别留个 0/0 的空条
+    local tExists = (type(UnitExists) == "function") and UnitExists("target")
+    local hpmax = tonumber(UnitHealthMax("target")) or 0
+    if tExists and hpmax > 0 then
+      local hp = UnitHealth("target") or 0
+      local tw = math.max(2, barW * (hp / hpmax))
+      if targetBar.__last ~= tw then targetBar.__last = tw; targetBar:SetWidth(tw) end
+      if not targetBar:IsShown() then targetBar:Show() end
+    else
+      if targetBar:IsShown() then targetBar:Hide() end
+    end
   end
 
   if DB.resShard and en == "warlock" then
@@ -3079,8 +3097,25 @@ local function updateRes()
       txt("swing", "", DB.resSwing)
     end
     txt("self", (UnitHealth("player") or 0) .. "/" .. (UnitHealthMax("player") or 0), DB.resSelf)
-    txt("target", (UnitHealth("target") or 0) .. "/" .. (UnitHealthMax("target") or 0), DB.resTarget)
-    txt("pet", (UnitHealth("pet") or 0) .. "/" .. (UnitHealthMax("pet") or 0), DB.resPet)
+    -- 客户端不给目标血量时（最大值为 0 / 目标不存在）别显示 0/0，直接不显示
+    local tExist = (type(UnitExists) == "function") and UnitExists("target")
+    local thpMax = UnitHealthMax("target")
+    local tmaxN = tonumber(thpMax) or 0
+    if (not tExist) or tmaxN <= 0 then
+      txt("target", "", false)
+    elseif tmaxN <= 100 then
+      -- 客户端对怪物只给百分比（最大值 100）
+      txt("target", string.format("%d%%", math.floor((tonumber(UnitHealth("target")) or 0) + 0.5)), DB.resTarget)
+    else
+      txt("target", (UnitHealth("target") or 0) .. "/" .. tmaxN, DB.resTarget)
+    end
+    local pExist = (type(UnitExists) == "function") and UnitExists("pet")
+    local phpMax = UnitHealthMax("pet")
+    if (not pExist) or (not phpMax) or (tonumber(phpMax) or 0) <= 0 then
+      txt("pet", "", false)
+    else
+      txt("pet", (UnitHealth("pet") or 0) .. "/" .. phpMax, DB.resPet)
+    end
     -- 碎片那行已经有顶部 12/20：模块关了或“文”关掉都要藏
     if resF.shardTxt then
       local shardOn = DB.resShard and U.PlayerClass() == "warlock" and (t.shard ~= false)
@@ -7053,7 +7088,7 @@ title:SetPoint("TOP", f, "TOP", 0, -10)
 title:SetText("|cffFFD200" .. L("选择一个技能 / 宏 / 物品") .. "|r")
 U.regI18n(function() title:SetText("|cffFFD200" .. L("选择一个技能 / 宏 / 物品") .. "|r") end)
 
-local state = { mode = "spell", page = 1, slot = 1, list = {} }
+local state = { mode = "spell", page = 1, slot = 1, list = {}, showAll = false }
 
 local function mkBtn(parent, text, x, y, w, h, fn)
   local b = CreateFrame("Button", nil, parent)
@@ -7146,7 +7181,24 @@ for c = 1, PAGE_SIZE do
 end
 
 local pageLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-pageLbl:SetPoint("TOP", f, "TOP", 0, -(66 + ROWS * 66 + 4))
+pageLbl:SetPoint("TOP", f, "TOP", -46, -(66 + ROWS * 66 + 4))
+
+-- 「全部」：临时把背包里所有东西都列出来（默认还是只列能用的消耗品/装备）
+local bAll
+bAll = mkBtn(f, "全部", COLS * 66 - 92, -(66 + ROWS * 66 - 2), 84, 24, function()
+  state.showAll = not state.showAll
+  state.page = 1
+  if state.showAll then
+    bAll:SetBackdropColor(0.32, 0.27, 0.15, 0.98)
+    bAll:SetBackdropBorderColor(0.85, 0.7, 0.3, 1)
+  else
+    bAll:SetBackdropColor(0.18, 0.16, 0.12, 0.92)
+    bAll:SetBackdropBorderColor(0.5, 0.42, 0.28, 1)
+  end
+  U.RefreshPicker()
+end)
+bAll:Hide()
+U.pickerAllBtn = bAll
 
 mkBtn(f, "上一页", 9, -(66 + ROWS * 66 + 28), 104, 32, function()
   if state.page > 1 then state.page = state.page - 1; U.RefreshPicker() end
@@ -7256,6 +7308,71 @@ local function collectMacros()
   return out
 end
 
+-- 动作条只能放“能使用/装备”的东西：材料、配方、任务物品放上去也点不动，直接不列。
+local NOT_ON_BAR = {
+  "材料", "施法材料", "商品", "Trade Goods", "Reagent",
+  "配方", "食谱", "图纸", "Recipe",
+  "容器", "背包", "Container", "Bag",
+  "箭袋", "Quiver", "弹药", "Projectile",
+  "任务物品", "任务", "Quest",
+  "货币", "Money",
+}
+
+local function classIsBad(cls)
+  if type(cls) ~= "string" or cls == "" then return false end
+  local i
+  for i = 1, table.getn(NOT_ON_BAR) do
+    if string.find(cls, NOT_ON_BAR[i], 1, true) then return true end
+  end
+  return false
+end
+
+local function itemClassOf(link)
+  if type(link) ~= "string" or type(GetItemInfo) ~= "function" then return nil end
+  local iid = tonumber(string.match(link, "item:(%d+)"))
+  if not iid then return nil end
+  local ok, _n, _l, _q, _il, _rl, cls = pcall(GetItemInfo, iid)
+  if ok and type(cls) == "string" then return cls end
+  return nil
+end
+
+-- 类别不可靠（这个客户端很多物品的 GetItemInfo 还没缓存，返回 nil），
+-- 再看提示框：有「使用」或装备部位才算能用；配方（教你…）、任务物品、背包、材料都没有。
+local EQUIP_WORDS = { "主手", "副手", "单手", "双手", "头部", "颈部", "肩部", "背部",
+  "胸部", "手腕", "手套", "腰部", "腿部", "脚", "手指", "饰品", "盾牌", "副手物品",
+  "Main Hand", "Off Hand", "One-Hand", "Two-Hand", "Head", "Neck", "Shoulder", "Back",
+  "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Finger", "Trinket", "Shield" }
+
+local function itemUsableFromBag(bag, slot)
+  if type(GameTooltip) ~= "table" or type(GameTooltip.SetBagItem) ~= "function" then return true end
+  pcall(GameTooltip.SetOwner, GameTooltip, UIParent, "ANCHOR_NONE")
+  local ok = pcall(GameTooltip.SetBagItem, GameTooltip, bag, slot)
+  if not ok then return true end
+  local txt = ""
+  local i
+  for i = 1, 16 do
+    local fs = G("GameTooltipTextLeft" .. i)
+    local t = fs and fs.GetText and fs:GetText()
+    if type(t) == "string" and t ~= "" then txt = txt .. "\n" .. t end
+  end
+  pcall(GameTooltip.Hide, GameTooltip)
+  if txt == "" then return true end                 -- 读不到就放行，别误伤
+  -- 施法材料/材料/商品：一律不放
+  if string.find(txt, "施法材料", 1, true) then return false end
+  if string.find(txt, "材料", 1, true) then return false end
+  if string.find(txt, "Reagent", 1, true) then return false end
+  if string.find(txt, "Trade Goods", 1, true) then return false end
+  if string.find(txt, "任务物品", 1, true) then return false end
+  if string.find(txt, "教你", 1, true) then return false end      -- 配方/图纸
+  if string.find(txt, "使用", 1, true) then return true end
+  if string.find(txt, "Use:", 1, true) then return true end
+  local k
+  for k = 1, #EQUIP_WORDS do
+    if string.find(txt, EQUIP_WORDS[k], 1, true) then return true end
+  end
+  return false
+end
+
 local function collectItems()
   local out = {}
   local bag
@@ -7266,38 +7383,49 @@ local function collectItems()
       local tex, count = GetContainerItemInfo(bag, s)
       if tex then
         local link = GetContainerItemLink(bag, s)
-        local nm = "物品"
-        if type(link) == "string" then
-          local n2 = string.match(link, "%[(.-)%]")
-          if n2 and n2 ~= "" then nm = n2 end
+        local cls = itemClassOf(link)
+        local bad = false
+        if not state.showAll then
+          bad = classIsBad(cls) or (not itemUsableFromBag(bag, s))
         end
-        local cnt = tonumber(count) or 1
-        local b2, s2 = bag, s
-        out[#out + 1] = {
-          icon = tex,
-          label = nm .. " x" .. cnt,
-          count = cnt,
-          assign = function()
-            if type(PickupContainerItem) == "function" then pcall(PickupContainerItem, b2, s2) end
-            if type(PlaceAction) == "function" then pcall(PlaceAction, state.slot) end
-            if type(ClearCursor) == "function" then pcall(ClearCursor) end
-            -- 放上去时就知道物品 id，顺手记住：以后背包空了也能判定“用光”
-            local iid = type(link) == "string" and tonumber(string.match(link, "item:(%d+)"))
-            if iid and tex then
-              local k2 = state.slot .. "|" .. tex
-              U.slotItem[k2] = iid
-              DB.slotItem = DB.slotItem or {}
-              DB.slotItem[k2] = iid
-            end
-          end,
-        }
+        if not bad then
+          local nm = "物品"
+          if type(link) == "string" then
+            local n2 = string.match(link, "%[(.-)%]")
+            if n2 and n2 ~= "" then nm = n2 end
+          end
+          local cnt = tonumber(count) or 1
+          local b2, s2 = bag, s
+          out[#out + 1] = {
+            icon = tex,
+            label = nm .. " x" .. cnt,
+            count = cnt,
+            assign = function()
+              if type(PickupContainerItem) == "function" then pcall(PickupContainerItem, b2, s2) end
+              if type(PlaceAction) == "function" then pcall(PlaceAction, state.slot) end
+              if type(ClearCursor) == "function" then pcall(ClearCursor) end
+              -- 放上去时就知道物品 id，顺手记住：以后背包空了也能判定“用光”
+              local iid = type(link) == "string" and tonumber(string.match(link, "item:(%d+)"))
+              if iid and tex then
+                local k2 = state.slot .. "|" .. tex
+                U.slotItem[k2] = iid
+                DB.slotItem = DB.slotItem or {}
+                DB.slotItem[k2] = iid
+              end
+            end,
+          }
+        end
       end
     end
   end
   return out
 end
+U.collectItems = collectItems
 
 function U.RefreshPicker()
+  if bAll then
+    if state.mode == "item" then bAll:Show() else bAll:Hide() end
+  end
   if state.mode == "spell" then state.list = collectSpells()
   elseif state.mode == "macro" then state.list = collectMacros()
   else state.list = collectItems() end
