@@ -18,11 +18,11 @@ local DB = AIbarDB
 local D = { cols = 6, icon = 72, gap = 8, skin = false,
             move = false, rlButton = true, cfgBtn = true, markOn = true, sortBtn = true, sortConfirm = true, bagSortFollow = false, sortStartBag = 0, sortHearthFirst = true, hideEmpty = false, hideMacroName = false, bar2 = false, bar3 = false, bar4 = false, curBar = 1,
             classBar = true, classScale = 1,
-            jumpOn = true, targetOn = true, auxOn = true, funcBtn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true,
+            jumpOn = true, targetOn = true, auxOn = true, utilScale = 1, jumpScale = 1, targetScale = 1, chatBar = true, chatX = 0, chatY = 0, skillLock = false, lang = "auto", targetClass = true, tcX = 0, tcY = 0, tcSize = 26, resTxt = {}, castOn = true, castScale = 1, castW = 240, castH = 18, castReverse = false, castTW = 240, castTH = 18, castTScale = 1, castTReverse = false, modBar = true, modCast = true, modRes = true, modUtil = true, modMap = true,
             resOn = true, resScale = 1, resWidth = 200, resBg = true, resCombatOnly = false, resAlpha = 1, 
             resOrder = { "power", "combo", "self", "target", "pet", "shard" },
-            resH = { power = 12, swing = 10, swing2 = 10, swing3 = 10, combo = 14, self = 11, target = 11, pet = 11, shard = 14 },
-            resPower = true, resCombo = true, resSelf = true, resTarget = true, resSwing = true, 
+            resH = { power = 12, combo = 14, self = 11, target = 11, pet = 11, shard = 14 },
+            resPower = true, resCombo = true, resSelf = true, resTarget = true, 
             resPet = true, resShard = true }
 for k, v in pairs(D) do if DB[k] == nil then DB[k] = v end end
 -- 职业标尺寸范围：默认 26 往下 2 级、往上 5 级（22~36），老存档（比如 44）拉回范围
@@ -44,11 +44,11 @@ if DB.resTxt.shard == nil then DB.resTxt.shard = true end
 local KEYS = { "cols", "icon", "gap", "skin", "move", "sortBtn", "sortConfirm", "bagSortFollow", "sortSkipBags", "sortStartBag", "sortHearthFirst", "bagSortAnchor", "hideEmpty", "hideMacroName", "bar2", "bar3", "bar4", "curBar", "bars", "bar2Anchor", "bar3Anchor", "bar4Anchor",
                "npInit", "rlButton", "cfgBtn", "sortBtn", "anchor", "rlAnchor", "bagSortAnchor", "cfgAnchor",
                "cfgScale", "classBar", "classScale", "classAnchor",
-               "jumpOn", "targetOn", "auxOn", "funcBtn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "castSelfAnchor", "castTargetAnchor",
+               "jumpOn", "targetOn", "auxOn", "utilScale", "jumpScale", "targetScale", "chatBar", "chatX", "chatY", "chatAnchor", "chatHide", "skillLock", "lang", "targetClass", "tcX", "tcY", "tcSize", "resTxt", "jumpAnchor", "targetAnchor", "castOn", "castScale", "castW", "castH", "castReverse", "castTW", "castTH", "castTScale", "castTReverse", "modBar", "modCast", "modRes", "modUtil", "modMap", "mapAnchor", "castSelfAnchor", "castTargetAnchor",
                "resOn", "resScale", "resWidth", "resBg", "resCombatOnly", "resAlpha", "resAnchor", "resOrder", "resH",
-               "resPower", "resSwing", "resCombo", "resSelf", "resTarget",
+               "resPower", "resCombo", "resSelf", "resTarget",
                "resPet", "resShard", "nudgeSel", "tuneSel", "finCache", "pcMode", "slotItem", "slotName", "itemNames", "lootAnchor",
-               "swSpM", "swSpO", "swSpd", "resSwing2", "resSwing3", "mmMode", "mmPos", "bagSortCfgPos", "showSlotNum",
+               "bagSortCfgPos", "showSlotNum",
                "markAnchor", "markOffX", "markOffY", "markScale", "markOn", "barVer", "classVer", "finVer", "seq", "sinkVer", "btnVer", "tcPosVer", "chatScale", "chars" }
 
 -- 平台识别：安卓触屏客户端提供 EVAL_RMB_BTN（长按/右键换算）；电脑端没有。
@@ -104,7 +104,7 @@ local LOC = {
     ["第1条"] = "Bar 1", ["第2条"] = "Bar 2", ["第3条"] = "Bar 3", ["第4条"] = "Bar 4",
     ["辅助按钮"] = "Utility", ["配置按钮"] = "Config",
     ["聊天按钮"] = "Chat", ["RL 按钮"] = "RL", ["重载"] = "Reload", ["重载按钮"] = "Reload",
-    ["平砍"] = "Swing", ["连击点"] = "Combo", ["自己血"] = "Self HP",
+    ["连击点"] = "Combo", ["自己血"] = "Self HP",
     ["目标血"] = "Target HP", ["宠物血"] = "Pet HP", ["碎片"] = "Shards",
     ["技能"] = "Spells", ["宏"] = "Macros", ["物品"] = "Items",
     ["上一页"] = "Prev", ["下一页"] = "Next", ["清空"] = "Clear",
@@ -129,7 +129,7 @@ local LOC = {
     ["每行数量"] = "Columns", ["每行几个"] = "Columns", ["格子数量"] = "Slots",
     ["图标尺寸"] = "Icon size", ["格子间距"] = "Grid gap",
     ["隐藏空位"] = "Hide empty", ["隐藏宏名"] = "Hide macro",
-    ["说明"] = "Help", ["上一页"] = "Prev", ["下一页"] = "Next", ["简洁"] = "Compact", ["快捷键"] = "Hotkey",
+    ["说明"] = "Help", ["上一页"] = "Prev", ["下一页"] = "Next", ["简洁"] = "Compact",
     ["左键：打开菜单选 Shift / Ctrl / Alt / 右键"] = "Left click: pick Shift / Ctrl / Alt / Right-click", ["常开"] = "Always", ["打开"] = "On", ["关闭选择"] = "Cancel",
     ["隐藏"] = "Hide", ["显示"] = "Show",
     ["职业标"] = "Class mark", ["标记"] = "Marks",
@@ -1666,231 +1666,44 @@ local petBar = resF:CreateTexture(nil, "ARTWORK")
 petBar:SetHeight(11); petBar:SetWidth(10)
 petBar:SetTexture(0.85, 0.65, 0.20, 0.95)
 
--- 平砍计时：进入战斗/每次挥砍都重置起点；用实测的两次挥砍间隔当周期
-local swingT, swingOn, swingSpeed, gotHitAt = 0, false, nil, nil
--- 战斗数据记忆：上次学到的两只手攻速，登录后先用着，打起来再修正
-if tonumber(DB.swSpM) then swingSpeed = tonumber(DB.swSpM) end
-if tonumber(DB.swSpO) then U.swOffSp = tonumber(DB.swSpO) end
--- 客户端有“开始攻击”事件时，命中事件只用于测速，不再重置起点（标志挂在 U 上，主块 local 已满）
-local swingCount, swingSource = 0, "-"
--- 最近 5 次挥砍间隔，用来实测人物攻速（比 UnitAttackSpeed 可靠）
-local swingIv, swingIvN = {}, 0
-local function pushInterval(iv)
-  swingIvN = swingIvN + 1
-  swingIv[(swingIvN - 1) % 5 + 1] = iv
-  local sum, cnt, i = 0, 0
-  for i = 1, 5 do
-    local v = swingIv[i]
-    if v then sum = sum + v; cnt = cnt + 1 end
-  end
-  if cnt > 0 then swingSpeed = sum / cnt end
-end
-local swingEv = CreateFrame("Frame")
-swingEv:RegisterEvent("PLAYER_ENTER_COMBAT")
-swingEv:RegisterEvent("PLAYER_LEAVE_COMBAT")
-swingEv:RegisterEvent("UNIT_ATTACK")
-swingEv:RegisterEvent("CHAT_MSG_COMBAT_SELF_HITS")
-swingEv:RegisterEvent("CHAT_MSG_COMBAT_SELF_MISSES")
-swingEv:SetScript("OnEvent", function()
-  if event == "PLAYER_LEAVE_COMBAT" then
-    swingOn = false
-    swingT = GetTime()
-    -- 记下这次战斗学到的攻速，下次登录直接用
-    if swingSpeed and swingSpeed > 0.5 and swingSpeed < 5 then DB.swSpM = swingSpeed end
-    if U.swOffSp and U.swOffSp > 0.5 and U.swOffSp < 5 then DB.swSpO = U.swOffSp end
-    return
-  end
-  if event == "UNIT_ATTACK" then
-    -- 全单位的攻击事件，别被目标的攻击重置
-    if arg1 ~= nil and arg1 ~= "player" then return end
-    -- 刚出现过命中/未命中事件时忽略"开始攻击"，否则同一刀会被重置两次；
-  elseif event == "CHAT_MSG_COMBAT_SELF_HITS" or event == "CHAT_MSG_COMBAT_SELF_MISSES" then
-    gotHitAt = GetTime()
-  end
-  local now = GetTime()
-  -- 攻速：优先客户端值（含加速），拿不到用实测
-  local sp = swingSpeed or 2
-  if type(UnitAttackSpeed) == "function" then
-    local oks, v = pcall(UnitAttackSpeed, "player")
-    if oks and type(v) == "number" and v > 0.5 and v < 5 then sp = v end
-  end
-  local isHit = (event == "CHAT_MSG_COMBAT_SELF_HITS" or event == "CHAT_MSG_COMBAT_SELF_MISSES")
-  -- 技能命中也走 CHAT_MSG_COMBAT_SELF_HITS：有“开始攻击”事件时，命中一律不当作新的一刀
-  -- （否则中途放技能会把计时条重置，看起来条还没走完就砍出去了）
-  if event == "UNIT_ATTACK" then U.unitAtkSeen = true U.lastAtkAt = now end
-  -- 按“下一刀最接近现在”的武器归属（每把武器各自记 time）
-  if not (U.wpnList and #U.wpnList > 0) then
-    if isHit and U.unitAtkSeen and (now - (U.lastAtkAt or 0)) < sp * 1.8 then return end
-    if swingOn and now - swingT < 0.3 then return end
-    swingT, swingOn = now, true
-    swingCount = swingCount + 1
-    return
-  end
-  -- 归属：
-  --  UNIT_ATTACK（近战挥砍）只分给 16/17，优先最久没动的那把；
-  --  命中事件（远程自动射击走这里）挑离“下一刀预测”最近的那把，离太远当作技能命中忽略。
-  local bi, bw
-  if isHit then
-    local bestErr
-    for bi = 1, #U.wpnList do
-      local sl2 = U.wpnList[bi]
-      local w2 = U.wpn[sl2]
-      if w2 then
-        local spd2 = w2.eff or w2.spd or 2
-        local err
-        if not w2.last or w2.last <= 0 then
-          err = 0                       -- 还没打过：第一发算它
-        else
-          err = math.abs(now - (w2.last + spd2))
-        end
-        if err <= spd2 * 0.35 and (not bestErr or err < bestErr
-           or (err == bestErr and sl2 == 18)) then
-          bestErr, bw = err, w2
-        end
-      end
-    end
-    if not bw then return end     -- 技能命中，忽略
-    if now - bw.last < 0.25 then return end
-  else
-    -- 近战挥砍：选“这次间隔最接近它自己攻速”的那把，
-    -- 不能用“最久没动”或“离预测最近”——前者会两边轮流抢事件，后者会饿死副手
-    -- 还有没动过的近战武器，且这次事件明显早于已动那把手的一刀 → 算给新武器（副手第一刀）
-    local startedLast
-    for bi = 1, #U.wpnList do
-      local sl2 = U.wpnList[bi]
-      local w2 = U.wpn[sl2]
-      if w2 and sl2 ~= 18 and w2.last and w2.last > 0 then
-        if not startedLast or w2.last > startedLast then startedLast = w2.last end
-      end
-    end
-    if startedLast then
-      for bi = 1, #U.wpnList do
-        local sl2 = U.wpnList[bi]
-        local w2 = U.wpn[sl2]
-        if w2 and sl2 ~= 18 and (not w2.last or w2.last <= 0) then
-          if now - startedLast < (w2.eff or w2.spd or 2) * 0.85 then
-            bw = w2
-            bw.last = now
-            swingCount = swingCount + 1
-            return
-          end
-        end
-      end
-    end
-    local bs
-    for bi = 1, #U.wpnList do
-      local sl2 = U.wpnList[bi]
-      local w2 = U.wpn[sl2]
-      if w2 and sl2 ~= 18 then         -- 远程不响应近战挥砍事件
-        local since
-        if not w2.last or w2.last <= 0 then
-          since = nil                  -- 还没动过：留给第一刀单独处理
-        else
-          since = now - w2.last
-          if since < 0.25 then since = nil end
-        end
-        if since then
-          local eff = w2.eff or w2.spd or 2
-          local score = math.abs(since - eff)
-          if not bs or score < bs then bs, bw = score, w2 end
-        end
-      end
-    end
-    if not bw then
-      -- 都没动过：给第一把（主手）
-      for bi = 1, #U.wpnList do
-        local sl2 = U.wpnList[bi]
-        if sl2 ~= 18 and U.wpn[sl2] and (not U.wpn[sl2].last or U.wpn[sl2].last <= 0) then
-          bw = U.wpn[sl2]
-          break
-        end
-      end
-    end
-    if not bw then return end
-  end
-  do
-    local prev = bw.last
-    bw.last = now
-    if prev and prev > 0 then U.WpnLearn(bw, now - prev) end
-  end
-  -- 双持同时挥砍时客户端可能只报一条事件：另一把如果也到点了，一起重置
-  if not isHit then
-    local k2
-    for k2 = 1, #U.wpnList do
-      local sl2 = U.wpnList[k2]
-      local w2 = U.wpn[sl2]
-      if w2 and w2 ~= bw and sl2 ~= 18 and w2.last and w2.last > 0 then
-        local eff2 = w2.eff or w2.spd or 2
-        if now - w2.last >= eff2 * 0.9 then
-          local pv = w2.last
-          w2.last = now
-          if pv > 0 then U.WpnLearn(w2, now - pv) end
-        end
-      end
-    end
-  end
-  swingCount = swingCount + 1
-end)
 
-function U.SwingCount() return swingCount end
-
-local swingBg = resF:CreateTexture(nil, "BACKGROUND")
-swingBg:SetWidth(150); swingBg:SetHeight(10)
-swingBg:SetTexture(0.15, 0.15, 0.15, 0.8)
-local swingBar = resF:CreateTexture(nil, "ARTWORK")
-swingBar:SetHeight(10); swingBar:SetWidth(10)
-swingBar:SetTexture(1, 1, 1, 0.95)
-
--- 副手/远程各一条，同样是资源条里的一行
-U.sw2bg = resF:CreateTexture(nil, "BACKGROUND")
-U.sw2bg:SetWidth(150); U.sw2bg:SetHeight(10)
-U.sw2bg:SetTexture(0.15, 0.15, 0.15, 0.8)
-U.sw2bar = resF:CreateTexture(nil, "ARTWORK")
-U.sw2bar:SetHeight(10); U.sw2bar:SetWidth(10)
-U.sw2bar:SetTexture(0.75, 0.85, 1, 0.95)
-U.sw3bg = resF:CreateTexture(nil, "BACKGROUND")
-U.sw3bg:SetWidth(150); U.sw3bg:SetHeight(10)
-U.sw3bg:SetTexture(0.15, 0.15, 0.15, 0.8)
-U.sw3bar = resF:CreateTexture(nil, "ARTWORK")
-U.sw3bar:SetHeight(10); U.sw3bar:SetWidth(10)
-U.sw3bar:SetTexture(1, 0.85, 0.6, 0.95)
-U.swBars = { swingBar, U.sw2bar, U.sw3bar }
-
-local DEFAULT_ORDER = { "power", "swing", "swing2", "swing3", "combo", "self", "target", "pet", "shard" }
-local DEFAULT_H = { power = 12, swing = 10, swing2 = 10, swing3 = 10, combo = 14, self = 11, target = 11, pet = 11, shard = 14 }
+local DEFAULT_ORDER = { "power", "combo", "self", "target", "pet", "shard" }
+local DEFAULT_H = { power = 12, combo = 14, self = 11, target = 11, pet = 11, shard = 14 }
 
 function U.FixResData()
-  if type(DB.resOrder) ~= "table" or #DB.resOrder < 7 then
-    DB.resOrder = {}
+  -- 平砍条已删除：老存档里的 swing / swing2 / swing3 行直接丢掉
+  local clean, have, k = {}, {}, nil
+  if type(DB.resOrder) == "table" then
     local i
-    for i = 1, #DEFAULT_ORDER do DB.resOrder[i] = DEFAULT_ORDER[i] end
-  end
-  -- 老存档没有新增的行：补到 swing 后面，保持用户原有顺序
-  do
-    local have, k
-    have = {}
-    for k = 1, #DB.resOrder do have[DB.resOrder[k]] = true end
-    for k = 1, #DEFAULT_ORDER do
-      local key = DEFAULT_ORDER[k]
-      if not have[key] then
-        local pos = #DB.resOrder + 1
-        if key == "swing2" or key == "swing3" then pos = 2 end
-        table.insert(DB.resOrder, pos, key)
+    for i = 1, #DB.resOrder do
+      local key = DB.resOrder[i]
+      if key ~= "swing" and key ~= "swing2" and key ~= "swing3" and not have[key] then
+        have[key] = true
+        clean[#clean + 1] = key
       end
     end
   end
+  for k = 1, #DEFAULT_ORDER do
+    local key = DEFAULT_ORDER[k]
+    if not have[key] then
+      have[key] = true
+      clean[#clean + 1] = key
+    end
+  end
+  DB.resOrder = clean
   if type(DB.resH) ~= "table" then DB.resH = {} end
-  local k, v
+  local v
   for k, v in pairs(DEFAULT_H) do
     if type(DB.resH[k]) ~= "number" then DB.resH[k] = v end
   end
+  DB.resH.swing, DB.resH.swing2, DB.resH.swing3 = nil, nil, nil
 end
 
 -- 每条资源条的数字文字（“文”开关控制）
 U.resTxtFS = {}
 do
-  local keys = { "power", "swing", "self", "target", "pet", "shard" }
-  local bgs = { power = powerBg, swing = swingBg, self = selfBg,
+  local keys = { "power", "self", "target", "pet", "shard" }
+  local bgs = { power = powerBg, self = selfBg,
                 target = targetBg, pet = petBg, shard = shardBg }
   local i
   for i = 1, #keys do
@@ -1921,169 +1734,10 @@ function U.FitResTextFont(fs, h)
   pcall(fs.SetFont, fs, f, size)
 end
 
-local BGS = { power = powerBg, swing = swingBg, swing2 = U.sw2bg, swing3 = U.sw3bg,
+local BGS = { power = powerBg,
   self = selfBg, target = targetBg, pet = petBg, shard = shardBg }
-local BARS = { power = powerBar, swing = swingBar, swing2 = U.sw2bar, swing3 = U.sw3bar,
+local BARS = { power = powerBar,
   self = selfBar, target = targetBar, pet = petBar, shard = shardBar }
-
--- ---------- 主手/副手/远程：按装备的武器各画一条 ----------
-U.wpn = {}
-U.wpnList = {}
-
-U.wpnInfo = {}
-
-function U.WpnTooltipSpeed(slot)
-  if type(GameTooltip) ~= "table" or type(GameTooltip.SetInventoryItem) ~= "function" then return nil, false end
-  pcall(GameTooltip.SetOwner, GameTooltip, UIParent, "ANCHOR_NONE")
-  local okc = pcall(GameTooltip.SetInventoryItem, GameTooltip, "player", slot)
-  if not okc then return nil, false end
-  -- 一次遍历同时取「速度」和「是不是盾牌/副手物品」，别为两件事各建一遍提示
-  local left, right = {}, {}
-  local notWeapon = false
-  local i
-  for i = 1, 24 do
-    local l = _G["GameTooltipTextLeft" .. i]
-    local r = _G["GameTooltipTextRight" .. i]
-    local lt = l and l.GetText and l:GetText()
-    local rt = r and r.GetText and r:GetText()
-    left[i], right[i] = lt, rt
-    if type(lt) == "string" then
-      if string.find(lt, "盾牌", 1, true) or string.find(lt, "Shield", 1, true)
-         or string.find(lt, "副手物品", 1, true) or string.find(lt, "Off Hand", 1, true)
-         or string.find(lt, "Holdable", 1, true) then
-        notWeapon = true
-      end
-    end
-  end
-  local function numOf(txt)
-    local v = tonumber(string.match(txt or "", "(%d+%.%d+)")) or tonumber(string.match(txt or "", "(%d+)"))
-    if v and v >= 0.3 and v <= 6 then return v end
-    return nil
-  end
-  local spd
-  for i = 1, 24 do
-    local lt, rt = left[i], right[i]
-    local isSpeed = false
-    if type(lt) == "string" and (string.find(lt, "速度", 1, true) or string.find(lt, "Speed", 1, true)) then isSpeed = true end
-    if type(rt) == "string" and (string.find(rt, "速度", 1, true) or string.find(rt, "Speed", 1, true)) then isSpeed = true end
-    if isSpeed then
-      spd = numOf(lt) or numOf(rt) or numOf(left[i + 1]) or numOf(right[i + 1])
-      if spd then break end
-    end
-  end
-  pcall(GameTooltip.Hide, GameTooltip)
-  return spd, notWeapon
-end
-
-function U.ScanWeapons(force)
-  local sig = ""
-  if type(GetInventoryItemLink) == "function" then
-    local s1
-    for s1 = 16, 18 do
-      local lk = GetInventoryItemLink("player", s1)
-      if lk == nil then lk = "" end
-      sig = sig .. lk .. "|"
-    end
-  end
-  if not force and sig ~= "" and sig == U.wpnSig then
-    -- 装备没变：只更新攻速（战斗中学到的值）
-    local i0
-    for i0 = 1, #(U.wpnList or {}) do
-      local w0 = U.wpn[U.wpnList[i0]]
-      local d0 = DB.swSpd and DB.swSpd[U.wpnList[i0]]
-      if w0 and d0 then w0.spd = d0 w0.eff = d0 end
-    end
-    return
-  end
-  U.wpnSig = sig
-  U.wpn = {}
-  U.wpnList = {}
-  local slots = { 16, 17, 18 }
-  local base
-  local i
-  for i = 1, #slots do
-    local sl = slots[i]
-    local link
-    if type(GetInventoryItemLink) == "function" then link = GetInventoryItemLink("player", sl) end
-    if link then
-      local info = U.wpnInfo[link]
-      if not info then
-        local spd0, nw0 = U.WpnTooltipSpeed(sl)
-        info = { spd = spd0, notWeapon = nw0 }
-        -- 读到速度才缓存；读不到的下次再试（提示可能是延迟加载的）
-        if spd0 or nw0 then U.wpnInfo[link] = info end
-      end
-      local spd, notWeapon = info.spd, info.notWeapon
-      local guessed = false
-      if not spd then spd = tonumber(DB.swSpd[sl]) end
-      -- 这个客户端的物品提示不一定写「速度」：所有武器都用客户端攻速兜底，
-      -- 之后靠实际挥砍间隔学习修正（盾牌/副手物品直接不算）
-      local ua0
-      if type(UnitAttackSpeed) == "function" then
-        local ok0, v0 = pcall(UnitAttackSpeed, "player")
-        if ok0 and type(v0) == "number" and v0 > 0.3 and v0 < 6 then ua0 = v0 end
-      end
-      if not spd then spd = ua0 guessed = true end
-      if (not notWeapon) and spd and spd > 0.3 and spd < 6 then
-        U.wpn[sl] = { spd = spd, last = 0, eff = spd, slot = sl, guessed = guessed }
-        U.wpnList[#U.wpnList + 1] = sl
-        DB.swSpd[sl] = spd
-        if sl == 16 then base = spd end
-      end
-    end
-  end
-  -- 急速系数：客户端攻速 / 主手面板速度
-  local ua
-  if type(UnitAttackSpeed) == "function" then
-    local ok, v = pcall(UnitAttackSpeed, "player")
-    if ok and type(v) == "number" and v > 0.3 and v < 6 then ua = v end
-  end
-  local mul = 1
-  if base and ua then
-    local m = ua / base
-    if m > 0.4 and m < 1.6 then mul = m end
-  end
-  for i = 1, #U.wpnList do
-    local sl = U.wpnList[i]
-    local w = U.wpn[sl]
-    w.eff = (sl == 16 and ua) or (w.spd * mul)
-  end
-end
-
--- 实际攻速学习：用两次挥砍的真实间隔修正（提示没写速度时全靠它）
-function U.WpnLearn(w, iv)
-  if not w or not iv then return end
-  if iv < 0.4 or iv > 6 then return end
-  local eff = w.eff or w.spd or 2
-  -- 速度是猜来的（提示没写）时放宽，并且第一次就直接采用实测值
-  if w.guessed then
-    if math.abs(iv - eff) > eff * 0.7 then return end
-    w.spd = iv
-    w.guessed = false
-  else
-    if math.abs(iv - eff) > eff * 0.35 then return end
-    w.spd = (w.spd or eff) * 0.7 + iv * 0.3
-  end
-  w.eff = w.spd
-  w.spd = math.max(0.4, math.min(6, w.spd))
-  DB.swSpd = DB.swSpd or {}
-  DB.swSpd[w.slot] = w.spd
-end
-
-function U.WpnActive(slot)
-  return U.wpn and U.wpn[slot] ~= nil
-end
-
-do
-  local ev = CreateFrame("Frame")
-  pcall(ev.RegisterEvent, ev, "PLAYER_EQUIPMENT_CHANGED")
-  pcall(ev.RegisterEvent, ev, "UNIT_INVENTORY_CHANGED")
-  ev:SetScript("OnEvent", function()
-    if event == "UNIT_INVENTORY_CHANGED" and arg1 and arg1 ~= "player" then return end
-    if U.ScanWeapons then pcall(U.ScanWeapons) end
-    if U.LayoutRes then pcall(U.LayoutRes) end
-  end)
-end
 
 function U.LayoutRes()
   U.FixResData()
@@ -2097,9 +1751,6 @@ function U.LayoutRes()
   local y = -4
   local on = {
     power = DB.resPower,
-    swing = DB.resSwing,
-    swing2 = DB.resSwing and DB.resSwing2 ~= false and U.WpnActive(17),
-    swing3 = DB.resSwing and DB.resSwing3 ~= false and U.WpnActive(18),
     combo = DB.resCombo and (cls == "rogue" or cls == "druid"),
     self = DB.resSelf,
     target = DB.resTarget and UnitExists("target") and true or false,
@@ -2107,22 +1758,13 @@ function U.LayoutRes()
     shard = DB.resShard and cls == "warlock",
   }
 
-  local swTop, swBot
   local i, j
   for i = 1, #order do
     local k = order[i]
     local h = H[k] or 12
-    if k == "swing" or k == "swing2" or k == "swing3" then
-      if h < 4 then h = 4 elseif h > 10 then h = 10 end
-    elseif h < 12 then
-      h = 12
-    end
+    if h < 12 then h = 12 end
     local bg, bar = BGS[k], BARS[k]
     if on[k] then
-      if k == "swing" or k == "swing2" or k == "swing3" then
-        if not swTop then swTop = y end
-        swBot = y - h - 4
-      end
       if k == "shard" and resF.shardTxt then U.FitResTextFont(resF.shardTxt, h) end
       if k == "combo" then
         -- 5 段 + 4 个 6px 间隔正好铺满整条
@@ -2161,33 +1803,6 @@ function U.LayoutRes()
         for j = 1, 5 do pips[j]:Hide(); pipBgs[j]:Hide() end
       end
     end
-  end
-
-  -- 三条计时条和上下其他行之间用横线分开（不加外框、不改行距）
-  local sb = U.swBox
-  if not sb then
-    sb = {}
-    sb.top = resF:CreateTexture(nil, "BORDER")
-    sb.bot = resF:CreateTexture(nil, "BORDER")
-    local function edge(t) t:SetTexture(0.62, 0.54, 0.34, 0.75) end
-    edge(sb.top); edge(sb.bot)
-    U.swBox = sb
-  end
-  local function showBox(onb)
-    if onb then sb.top:Show() sb.bot:Show() else sb.top:Hide() sb.bot:Hide() end
-  end
-  if swTop then
-    local top = swTop + 2
-    local bot = swBot - 2
-    sb.top:ClearAllPoints()
-    sb.top:SetPoint("TOPLEFT", resF, "TOPLEFT", 3, top)
-    sb.top:SetWidth(W - 6); sb.top:SetHeight(1)
-    sb.bot:ClearAllPoints()
-    sb.bot:SetPoint("TOPLEFT", resF, "TOPLEFT", 3, bot)
-    sb.bot:SetWidth(W - 6); sb.bot:SetHeight(1)
-    showBox(true)
-  else
-    showBox(false)
   end
 
   resF:SetHeight(math.max(24, -y + 4))
@@ -3091,11 +2706,6 @@ local function updateRes()
       if fs.__v ~= val then fs.__v = val; fs:SetText(val) end
     end
     txt("power", (UnitMana("player") or 0) .. "/" .. (UnitManaMax("player") or 0), DB.resPower)
-    if U.swingRemain and U.swingRemain > 0 then
-      txt("swing", string.format("%.1f", U.swingRemain), DB.resSwing)
-    else
-      txt("swing", "", DB.resSwing)
-    end
     txt("self", (UnitHealth("player") or 0) .. "/" .. (UnitHealthMax("player") or 0), DB.resSelf)
     -- 客户端不给目标血量时（最大值为 0 / 目标不存在）别显示 0/0，直接不显示
     local tExist = (type(UnitExists) == "function") and UnitExists("target")
@@ -3285,7 +2895,7 @@ function U.ActionState(slot, tex, skipRange)
   local usable, noMana = U.Usable(slot)
   local rng
   if not itemKey and not skipRange and type(IsActionInRange) == "function" then
-    -- 0.15 秒内复用：第一次进战斗时客户端算射程很慢，别在 12 个格子上连打
+    -- 0.15 秒内复用：第一次进战斗时客户端算射程很慢，别在 12 个格子上连着打
     local nowR = GetTime()
     U.__rgC = U.__rgC or {}
     local cR = U.__rgC[slot]
@@ -3488,19 +3098,20 @@ function U.CollectUtilNative()
   U.ScanUtilChunk(40)
 end
 
--- 只隐藏原生的潜游/升降这一组按钮；跳跃键和 MainMenuBar 都保持原样
-function U.HideUtilNative()
-  U.CollectUtilNative()
+-- 潜游/升降按钮保持客户端原生状态：不再隐藏、不再拦截 Show
+function U.RestoreUtilNative()
   if not utilNative then return end
   local i
   for i = 1, #utilNative do
     local f = utilNative[i]
     if f then
-      if f:GetParent() ~= UIParent then pcall(f.SetParent, f, UIParent) end
-      U.Kill(f)
+      U.Revive(f)
+      if f.Show then pcall(f.Show, f) end
     end
   end
 end
+-- 兼容旧调用名
+U.HideUtilNative = U.RestoreUtilNative
 
 local EB_NAMES = { "ChatFrame1EditBox", "ChatFrame2EditBox", "ChatFrameEditBox" }
 U.ebFrames = {}
@@ -3548,8 +3159,9 @@ function U.ThumbSync()
   local input = U.InputOpen()
   if not bag then
     if not (U.linkMode or U.thumbHid) then return end
-    U.linkMode, U.linkSeen, U.thumbHid = nil, nil, nil
+    -- 聊天输入还开着时先别清状态，否则背包一关就没人把摇杆恢复回来
     if input then return end
+    U.linkMode, U.linkSeen, U.thumbHid = nil, nil, nil
     if f.IsShown and not f:IsShown() then pcall(f.Show, f) end
     if f.EnableMouse then pcall(f.EnableMouse, f, true) end
     return
@@ -3868,6 +3480,9 @@ function U.ActionCount(slot, tex)
 end
 
 function U.ApplyModules()
+  if U.MODDEF and U.MODDEF.modMap then
+    pcall(U.MODDEF.modMap, DB.modMap ~= false)
+  end
   -- 动作条模块：关了就把原生还回去并隐藏我们自己的条；重新打开时应用保存的布局
   local barOn = (DB.modBar ~= false)
   if barOn then
@@ -3932,10 +3547,6 @@ function U.ApplyModules()
   -- 职业栏（姿态/形态）：模块开 → 藏原生 + 自绘；关 → 原生原样放回
   if U.ApplyClassBar then pcall(U.ApplyClassBar) end
 
-  -- 修饰键功能按钮（MobileMod）：模块页「功能」开关控制
-  if type(U_MobileModShow) == "function" then
-    pcall(U_MobileModShow, DB.funcBtn ~= false)
-  end
 
   -- 辅助按钮（跳 / 目标）：受“辅助按钮”模块和各自开关控制
   local uj, ut, rlb = G("AIbarUtiljump"), G("AIbarUtiltarget"), G("AIbarRL")
@@ -4608,7 +4219,7 @@ function U.ApplyBagSortBtn()
   if DB.sortBtn == false then b:Hide(); return end
   local a = DB.bagSortAnchor
   if U.IsDragging and U.IsDragging(b) then return end
-  local editSelNow = U.tuneMode and (DB.tuneSel or 1) == #U.NUDGE
+  local editSelNow = U.tuneMode and (DB.tuneSel or 1) == (U.SORT_TUNE or 13)
   if DB.bagSortFollow and not U.BagOpen() and not editSelNow then
     b:Hide()
     return
@@ -4963,12 +4574,18 @@ function U.DetachDeps()
 end
 
 function U.ApplyCfgBtn()
-  -- 只有第一次（或重置后没摆过）才设锚点；单纯显隐不碰位置
-  if not U.cfgPlaced then
+  -- 地图模块关闭时，配置按钮固定回小地图正上方
+  if DB.modMap == false then
+    DB.cfgAnchor = nil
+    U.cfgPlaced = true
+    U.cfgOffX, U.cfgOffY = nil, nil
+    U.CfgPlace()
+  elseif not U.cfgPlaced then
     U.cfgPlaced = true
     U.CfgDefaultPoint()
   end
-  if DB.cfgBtn ~= false then cfgBtn:Show() else cfgBtn:Hide() end
+  -- 模块页已去掉「配置按钮」开关，这里始终显示
+  cfgBtn:Show()
 end
 
 -- 切语言后的提示框：明确告诉玩家“已切到哪种语言”，重载后界面才变
@@ -5059,17 +4676,6 @@ local function paintSweep(b, now)
   end
 end
 
-local function swingSpeedNow()
-  -- 主副手共用一条计时：用实测间隔（两手都算）更贴近实际挥砍节奏，
-  -- 没测到之前先用客户端攻速
-  if swingSpeed and swingSpeed > 0.5 and swingSpeed < 5 then return swingSpeed end
-  if type(UnitAttackSpeed) == "function" then
-    local ok, v = pcall(UnitAttackSpeed, "player")
-    if ok and type(v) == "number" and v > 0.5 and v < 5 then return v end
-  end
-  return 2
-end
-
 function U.UpdateAnim()
   local now = GetTime()
   U.UpdateFlash()
@@ -5083,55 +4689,7 @@ function U.UpdateAnim()
       for k = 1, COUNT do paintSweep(fr.buttons[k], now) end
     end
   end
-  if DB.resSwing and resF:IsShown() then
-    local bw = (DB.resWidth or 200) * FS() - 10
-    local slots = { 16, 17, 18 }
-    if not (U.wpnList and #U.wpnList > 0) then
-      -- 没读到武器（提示解析失败/空手）：退回单条计时
-      local spd0 = swingSpeedNow()
-      local el0 = 0
-      if swingOn then
-        el0 = now - swingT
-        if el0 < 0 then el0 = 0 end
-        if el0 > spd0 * 1.6 then swingT = now el0 = 0 end
-        if el0 > spd0 then el0 = spd0 end
-      end
-      U.swingRemain = spd0 - el0
-      local bar0 = U.swBars and U.swBars[1]
-      if bar0 then
-        local frac0 = spd0 > 0 and (el0 / spd0) or 0
-        if bar0.__last ~= frac0 then
-          bar0.__last = frac0
-          bar0:SetWidth(math.max(2, bw * frac0))
-        end
-      end
-      return
-    end
-    local vi
-    for vi = 1, 3 do
-      local bar = U.swBars and U.swBars[vi]
-      local w = U.wpn and U.wpn[slots[vi]]
-      local el, spd = 0, 0
-      if w then
-        spd = w.eff or w.spd or 2
-        if w.last and w.last > 0 then
-          el = now - w.last
-          if el < 0 then el = 0 end
-          -- 没在挥砍就停在空条，不假装重新开始（否则射击时近战条也在动）
-          if el > spd then el = spd end
-          if el > spd then el = spd end
-        end
-      end
-      if vi == 1 then U.swingRemain = (spd > 0) and (spd - el) or 0 end
-      if bar then
-        local frac = (spd > 0) and (el / spd) or 0
-        if bar.__last ~= frac then
-          bar.__last = frac
-          bar:SetWidth(math.max(2, bw * frac))
-        end
-      end
-    end
-  end
+
 end
 
 do
@@ -5183,6 +4741,8 @@ ticker:SetScript("OnUpdate", function()
   if dt > 1 then dt = dt / 1000 end
   -- 二分排查用：/abc light core 可整块停掉主循环
   if U.off and U.off.core then return end
+  -- 登录初始化完成前不做每帧刷新，缩短加载并避免读条时抢 CPU
+  if not U.Ready then return end
   -- 后台切回（真实时间跳变）：取消待定的长按，避免自动弹出技能选择框
   if dt > 1 or gap > 1.5 then
     U.pressSlot = nil
@@ -5207,7 +4767,7 @@ ticker:SetScript("OnUpdate", function()
   if U.sortArm and (U.now or 0) > (U.sortUntil or 0) then U.sortArm = nil end
   do
     local bb = G("AIbarBagSortBtn")
-    if bb and bb.lbl then
+    if bb and bb.lbl and bb:IsShown() then
       -- 只在状态变化时改文字/颜色，避免每帧触发字体排版
       local lbl, br, bg, ba
       if U.bagSort then
@@ -5288,8 +4848,12 @@ ticker:SetScript("OnUpdate", function()
     U.Save()
   end
 
-  -- 分帧推进原生潜游按钮扫描（每次 20 个框体，不再一口气冻住）
-  if not U.utilScanDone and DB.modUtil ~= false then U.ScanUtilChunk(20) end
+  -- 背包图标扫描也挪出登录关键路径，登录 1.5 秒后再做
+  if U.bagTexAt == nil then U.bagTexAt = (U.now or 0) + 1.5 end
+  if U.bagTexAt and (U.now or 0) >= U.bagTexAt then
+    U.bagTexAt = false
+    if U.ScanBagItemTex then pcall(U.ScanBagItemTex) end
+  end
 
   -- 空闲时慢慢预热两个页面的图标贴图（战斗里不跑，避免影响手感）
   -- 客户端登录后会把原生姿态/形态栏重新显示出来，这里持续压住它，
@@ -5309,7 +4873,8 @@ ticker:SetScript("OnUpdate", function()
   U.ebAcc = (U.ebAcc or 0) + dt
   if U.ebAcc > 0.2 then
     U.ebAcc = 0
-    if U.BagOpen and U.BagOpen() then U.ThumbSync() end
+    -- 不只背包打开时同步：聊天输入关掉后也要把摇杆/鼠标恢复
+    if U.ThumbSync then U.ThumbSync() end
     if not U.__chatHook then U.HookChatOpen() end
   end
 
@@ -5353,9 +4918,14 @@ ticker:SetScript("OnUpdate", function()
   -- 动画帧率减半：手机上肉眼看不出差别，省一半每帧开销
   U.animTick = (U.animTick or 0) + 1
   if U.animTick % 2 == 0 then U.UpdateAnim() end
+  -- 施法条每帧推进；没条可推时连 pcall 都省掉
+  if (U.castInfoSelf or U.castInfoTarget or U.previewSelf or U.previewTarget)
+    and U.TickCastBars then
+    pcall(U.TickCastBars)
+  end
 
   acc = acc + dt
-  if acc > 0.1 then
+  if acc > 0.15 then
     acc = 0
     U.UpdateStates()
     -- 只有条子在显示时才每 0.1 秒推进，其余交给事件
@@ -5365,7 +4935,7 @@ ticker:SetScript("OnUpdate", function()
   end
 
   accX = accX + dt
-  if accX > 0.3 then
+  if accX > 0.5 then
     accX = 0
     -- 职业标每秒兜底刷新：尺寸/位置改了一定会跟上
     if U.UpdateTargetClass then pcall(U.UpdateTargetClass) end
@@ -5388,7 +4958,7 @@ ticker:SetScript("OnUpdate", function()
   end
 
   U.preAcc = (U.preAcc or 0) + dt
-  if U.preAcc > 0.15 and (U.preIdx or 0) < 24 then
+  if U.preAcc > 0.2 and (U.preIdx or 0) < 24 then
     U.preAcc = 0
     if not UnitAffectingCombat("player") then U.PreloadStep() end
   end
@@ -5403,9 +4973,10 @@ ticker:SetScript("OnUpdate", function()
   end
 
   acc2 = acc2 + dt
-  if acc2 > 4 then
+  if acc2 > 6 then
     acc2 = 0
-    U.Refresh()
+    -- 有布局脏标记时才整刷；平时只换本页图标，避免周期性重排卡顿
+    if U.Geo then U.Refresh() else U.Refresh(true) end
   end
 
   if U.layoutRefresh and (U.now or 0) >= U.layoutRefresh then
@@ -5425,7 +4996,7 @@ ticker:SetScript("OnUpdate", function()
     -- 统一放到 15 秒块里，3 秒块只做轻量的帧内判断
     if not (U.off and U.off.mods) and (U.modDirty or now >= (U.modNext or 0)) then
       U.modDirty = nil
-      U.modNext = now + 15
+      U.modNext = now + 30
       if not U.preStealthDone and U.PreloadStealthIcons then
         pcall(U.PreloadStealthIcons)
       end
@@ -5433,7 +5004,6 @@ ticker:SetScript("OnUpdate", function()
         local an = U.AmplifyArrows()
         if an and an > 0 then U.arrowDone = true end
       end
-      if DB.modUtil ~= false then U.HideUtilNative() end
       U.Geo = true
       U.ApplyModules()
     end
@@ -5478,6 +5048,7 @@ barEv:SetScript("OnEvent", function()
   U.actNameCache = {}                 -- 换过技能，物品名缓存作废
   U.preIdx = 0                        -- 技能变了，预加载要重来
 end)
+
 end
 
 -- ---------- 命令 ----------
@@ -5719,7 +5290,7 @@ function U.BagSortStart()
     bagSay("没有读到背包物品")
     return
   end
-  U.bagSort = { dest = dest, moves = 0, maxMoves = #dest * 2 + 12,
+  U.bagSort = { dest = dest, moves = 0, maxMoves = #dest * 3 + 24,
     next = (U.now or 0) + 0.05, stall = 0 }
   bagSay("正在整理背包")
 end
@@ -5868,6 +5439,33 @@ function U.BagSortStep()
     return true
   end
 
+  -- 排序完成后再合并同物品的未满堆叠；不打断正常排序
+  local function tryStack()
+    local a, b2
+    local i2
+    for i2 = 1, n do
+      a = list[i2]
+      if a and not a.locked and (a.maxStack or 0) > 1
+        and (a.count or 0) < (a.maxStack or 1) then
+        local j2
+        for j2 = i2 + 1, n do
+          b2 = list[j2]
+          if b2 and not b2.locked and b2.link == a.link then
+            if doMove(b2, dest[i2]) then
+              U.sortMoves = (U.sortMoves or 0) + 1
+              q.verify = { bag = dest[i2].bag, slot = dest[i2].slot, link = a.link, dl = now + 1.5 }
+              q.next = now + 0.1
+            else
+              q.stall = (q.stall or 0) + 1
+              q.next = now + 0.15
+            end
+            return true
+          end
+        end
+      end
+    end
+    return false
+  end
   local hole
   local i
   for i = 1, n do
@@ -5875,6 +5473,7 @@ function U.BagSortStep()
   end
   if not hole then
     if orderSwap() then return end
+    if tryStack() then return end
     U.bagSort = nil
     U.sortFlash = now + 0.8
     U.sortDbg = string.format("done moves=%d", U.sortMoves or 0)
@@ -5901,6 +5500,7 @@ function U.BagSortStep()
   end
   if not donor then
     if orderSwap() then return end
+    if tryStack() then return end
     U.bagSort = nil
     U.sortFlash = now + 0.8
     U.sortDbg = string.format("done moves=%d", U.sortMoves or 0)
@@ -6390,21 +5990,6 @@ SlashCmdList["EVALBARCMD"] = function(msg)
     U.EnsureNameplates()
     say("已尝试打开敌方姓名版")
     return
-  elseif msg == "sw" then
-    local i
-    for i = 1, #(U.wpnList or {}) do
-      local sl = U.wpnList[i]
-      local w = U.wpn[sl]
-      say(string.format("槽%d 速度%.2f 上次%.2f 猜=%s",
-        sl, w.eff or w.spd or 0, w.last or 0, tostring(w.guessed)))
-    end
-    if not U.wpnList or #U.wpnList == 0 then say("没识别到武器（走单条兜底）") end
-    local j
-    for j = 1, 3 do
-      local b = U.swBars and U.swBars[j]
-      if b then say(string.format("条%d 宽%.1f 显示=%s", j, b:GetWidth(), tostring(b:IsShown()))) end
-    end
-    return
   elseif msg == "cls" then
     local names = { "ShapeshiftBarFrame", "StanceBar", "StanceBarFrame", "PetActionBarFrame", "PetActionBar" }
     local i
@@ -6617,9 +6202,9 @@ loader:SetScript("OnEvent", function()
     DB.barVer = 5
     DB.bar2Anchor, DB.bar3Anchor, DB.bar4Anchor = nil, nil, nil
   end
-  -- 职业栏进出模块页，编辑页的选中序号会错位：一次性归零
-  if (DB.classVer or 0) < 2 then
-    DB.classVer = 2
+  -- 职业栏/小地图先后加入编辑项，旧存档的选中序号会错位：升版时一次性归零
+  if (DB.classVer or 0) < 4 then
+    DB.classVer = 4
     DB.tuneSel, DB.nudgeSel = nil, nil
   end
   if (DB.finVer or 0) < 3 then
@@ -6721,8 +6306,6 @@ loader:SetScript("OnEvent", function()
   U.HookChatOpen()
   if U.AmplifyArrows then pcall(U.AmplifyArrows) end
   U.UpdateTargetClass()
-  if U.ScanBagItemTex then U.ScanBagItemTex() end
-  if U.ScanWeapons then pcall(U.ScanWeapons) end
   if U.LayoutRes then pcall(U.LayoutRes) end
   U.Refresh()
   -- 动作条保持在 MEDIUM：比各种设置/对话框低，打开选项时不会被动作条压住
@@ -6941,7 +6524,8 @@ local function paintBar(f, unit, info)
     f.__colKey = colKey
     f.fill:SetTexture(col[1], col[2], col[3], 0.85)
   end
-  if f.SetBackdropBorderColor then
+  if f.SetBackdropBorderColor and f.__bkColKey ~= colKey then
+    f.__bkColKey = colKey
     f:SetBackdropBorderColor(col[1] * 0.8, col[2] * 0.8, col[3] * 0.8, 1)
   end
   local iconTex = info.tex or "Interface\\Icons\\INV_Misc_QuestionMark"
@@ -6949,7 +6533,8 @@ local function paintBar(f, unit, info)
   f.icon:Show()
   local nameT = info.name or ""
   if f.__nameT ~= nameT then f.__nameT = nameT f.txt:SetText(nameT) end
-  f.time:SetText(string.format("%.1f", left))
+  local ts = string.format("%.1f", left)
+  if f.__timeT ~= ts then f.__timeT = ts; f.time:SetText(ts) end
   -- 位置
   if not U.IsDragging(f) then
     local anch = DB["cast" .. f.castKey .. "Anchor"]
@@ -7049,8 +6634,28 @@ function U.UpdateCasts(idle)
     local ph2 = now2 % 3
     st = { name = "预览", startT = now2 - ph2, stopT = now2 - ph2 + 3 }
   end
+  U.castInfoSelf, U.castInfoTarget = sp, st
   paintBar(U.castSelf, "player", sp)
   paintBar(U.castTarget, "target", st)
+end
+
+-- 每帧只推进进度条，不重复查 UnitCastingInfo；由 UpdateCasts 每 0.1 秒/事件更新缓存
+function U.TickCastBars()
+  if not DB.castOn or DB.modCast == false then return end
+  if U.previewSelf then
+    local ph = GetTime() % 3
+    U.castInfoSelf = { name = "预览", startT = GetTime() - ph, stopT = GetTime() - ph + 3 }
+  elseif U.castInfoSelf and U.castSelf and not U.castSelf:IsShown() then
+    U.castInfoSelf = nil
+  end
+  if U.previewTarget then
+    local ph2 = GetTime() % 3
+    U.castInfoTarget = { name = "预览", startT = GetTime() - ph2, stopT = GetTime() - ph2 + 3 }
+  elseif U.castInfoTarget and U.castTarget and not U.castTarget:IsShown() then
+    U.castInfoTarget = nil
+  end
+  if U.castInfoSelf then paintBar(U.castSelf, "player", U.castInfoSelf) end
+  if U.castInfoTarget then paintBar(U.castTarget, "target", U.castInfoTarget) end
 end
 
 
@@ -7237,6 +6842,17 @@ local function collectSpells()
           okn, sname = pcall(GetSpellName, id)
         end
         if okn and type(sname) == "string" and sname ~= "" then
+          -- 被动技能不进选择器：它是常驻效果，拖到动作条也没法主动放
+          local passive = false
+          if type(IsPassiveSpell) == "function" then
+            local okp, v = pcall(IsPassiveSpell, id, bt)
+            if okp and v then passive = true end
+          end
+          if not passive and type(IsSpellPassive) == "function" then
+            local okp, v = pcall(IsSpellPassive, id, bt)
+            if okp and v then passive = true end
+          end
+          if not passive then
           local ic = nil
           if type(GetSpellTexture) == "function" then
             local okt, v = pcall(GetSpellTexture, id, bt)
@@ -7257,6 +6873,7 @@ local function collectSpells()
               if type(ClearCursor) == "function" then pcall(ClearCursor) end
             end,
           }
+          end
         end
       end
     end
@@ -7421,6 +7038,7 @@ local function collectItems()
   return out
 end
 U.collectItems = collectItems
+U.collectSpells = collectSpells
 
 function U.RefreshPicker()
   if bAll then
@@ -7620,7 +7238,7 @@ p:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
 local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 title:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -10)
 local function titleText()
-  return "|cffd8c081" .. L("AiBar 配置") .. "|r |cff888888v1.0.9 by Hxy|r"
+  return "|cffd8c081" .. L("AiBar 配置") .. "|r |cff888888v1.1.0 by Hxy|r"
 end
 title:SetText(titleText())
 U.regI18n(function() title:SetText(titleText()) end)
@@ -7975,7 +7593,6 @@ local y = TOP
 
 local MODS = {
   { k = "power",  on = "resPower",  label = "资源条" },
-  { k = "swing",  on = "resSwing",  label = "平砍"   },
   { k = "combo",  on = "resCombo",  label = "连击点" },
   { k = "self",   on = "resSelf",   label = "自己血" },
   { k = "target", on = "resTarget", label = "目标血" },
@@ -7984,14 +7601,8 @@ local MODS = {
 }
 local resSel = 1
 local function modSel() return MODS[resSel] end
--- 选中「平砍」时用子项：主手/副手/远程
 local function curKey()
   local m = modSel()
-  if m.k == "swing" then
-    local n0 = U.swingSub or 1
-    if n0 == 2 then return "swing2", "resSwing2" end
-    if n0 == 3 then return "swing3", "resSwing3" end
-  end
   return m.k, m.on
 end
 
@@ -8086,18 +7697,14 @@ rowLabel("高度", 0)
 local vHeight = rowValue(0)
 rowStep(0, function()
   local k0 = curKey()
-  local isSw = (k0 == "swing" or k0 == "swing2" or k0 == "swing3")
-  local minH = isSw and 4 or 12
   DB.resH = DB.resH or {}
-  DB.resH[k0] = math.max(minH, (DB.resH[k0] or minH) - 2)
+  DB.resH[k0] = math.max(12, (DB.resH[k0] or 12) - 2)
   if U.resRefresh then pcall(U.resRefresh) end
   touch()
 end, function()
   local k0 = curKey()
-  local isSw = (k0 == "swing" or k0 == "swing2" or k0 == "swing3")
-  local maxH = isSw and 10 or 40
   DB.resH = DB.resH or {}
-  DB.resH[k0] = math.min(maxH, (DB.resH[k0] or 12) + 2)
+  DB.resH[k0] = math.min(40, (DB.resH[k0] or 12) + 2)
   if U.resRefresh then pcall(U.resRefresh) end
   touch()
 end)
@@ -8169,59 +7776,18 @@ end)
 
 y = yA - 152
 
--- 平砍子项：主手 / 副手 / 远程（只在选中「平砍」时出现）
-local function subSel(n)
-  -- 没装备的那一项不可点
-  local sl0 = (n == 1 and 16) or (n == 2 and 17) or 18
-  if not (U.WpnActive and U.WpnActive(sl0)) then return end
-  U.swingSub = n
-  if U.resRefresh then pcall(U.resRefresh) end
-end
-local bS1 = mkBtn("主手", 14, y - 6, 62, 30, function() subSel(1) end)
-local bS2 = mkBtn("副手", 80, y - 6, 62, 30, function() subSel(2) end)
-local bS3 = mkBtn("远程", 146, y - 6, 62, 30, function() subSel(3) end)
-U.resSub = { b1 = bS1, b2 = bS2, b3 = bS3 }
-y = y - 44
-
 local function resRefresh()
   if U.resResetArm and (U.now or 0) > (U.resResetUntil or 0) then
     U.resResetArm = nil
     bRReset.lbl:SetText(L("重置位置"))
   end
   chipRefresh()
-  local m = modSel()
   local k0, on0 = curKey()
   setToggle(bOn, "启", DB[on0] ~= false)
   setToggle(bRBg, "背景", DB.resBg, "显", "隐")
   setToggle(bRCb, "仅战斗", DB.resCombatOnly)
   vScale:SetText(tostring(DB.resScale))
   vHeight:SetText(tostring((DB.resH and DB.resH[k0]) or 12))
-  local subOn = (m.k == "swing")
-  if U.resSub then
-    local subs = { U.resSub.b1, U.resSub.b2, U.resSub.b3 }
-    local i4
-    for i4 = 1, 3 do
-      local b = subs[i4]
-      if b then
-        if subOn and curTab == 2 and p:IsShown() then b:Show() else b:Hide() end
-        local sl0 = (i4 == 1 and 16) or (i4 == 2 and 17) or 18
-        local equipped = (U.WpnActive and U.WpnActive(sl0)) and true or false
-        if not equipped then
-          b:SetBackdropColor(0.09, 0.09, 0.08, 0.9)
-          b:SetBackdropBorderColor(0.22, 0.21, 0.2, 1)
-          if b.lbl and b.lbl.SetTextColor then b.lbl:SetTextColor(0.45, 0.44, 0.42) end
-        elseif (U.swingSub or 1) == i4 then
-          b:SetBackdropColor(0.55, 0.44, 0.18, 1)
-          b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
-          if b.lbl and b.lbl.SetTextColor then b.lbl:SetTextColor(1, 1, 1) end
-        else
-          b:SetBackdropColor(0.14, 0.13, 0.12, 0.95)
-          b:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
-          if b.lbl and b.lbl.SetTextColor then b.lbl:SetTextColor(1, 1, 1) end
-        end
-      end
-    end
-  end
   vWidth:SetText(tostring(DB.resWidth) .. " px")
   vAlpha:SetText(tostring(DB.resAlpha))
   if DB.resTxt[k0] then
@@ -8407,11 +7973,14 @@ U.MODDEF = {
   sortBtn = function(on)
     if U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
   end,
-  funcBtn = function(on)
-    if type(U_MobileModShow) == "function" then pcall(U_MobileModShow, on) end
-  end,
   rlButton = function(on)
     if U.SetRL then pcall(U.SetRL, on) end
+  end,
+  modMap = function(on)
+    if type(_G.AIbarMinimapModule) == "function" then
+      pcall(_G.AIbarMinimapModule, on)
+    end
+    if not on and U.ApplyCfgBtn then pcall(U.ApplyCfgBtn) end
   end,
 }
 
@@ -8422,6 +7991,7 @@ y = TOP
 section("模块开关", y); y = y - SGAP
 
 U.modBtns = {}
+
 function U.modPaint()
   local i
   for i = 1, #U.modBtns do
@@ -8439,7 +8009,8 @@ function U.modPaint()
       e.b:SetBackdropColor(0.55, 0.44, 0.18, 1)
       e.b:SetBackdropBorderColor(1, 0.86, 0.35, 1)
     else
-      setToggle(e.b, e.label, DB[e.key] ~= false)
+      local onState = DB[e.key] ~= false
+      setToggle(e.b, e.label, onState)
       e.b:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
     end
     end
@@ -8448,9 +8019,10 @@ end
 
 U.MOD2TUNE = {
   modBar = 1, modRes = 5, modCast = 9,
-  classBar = 12,
+  classBar = 11, modMap = 13,
+  -- 编辑项顺序：13 小地图，14 职业标，15 聊天按钮，16 标记
   targetClass = 14, chatBar = 15, markOn = 16,
-  rlButton = 8, jumpOn = 6, targetOn = 7, auxOn = 6, cfgBtn = 11, sortBtn = 13,
+  rlButton = 8, jumpOn = 6, targetOn = 7, auxOn = 6, sortBtn = 12,
 }
 
 local function modBtn(label, key, x, w)
@@ -8493,18 +8065,17 @@ end
 modCell("动作条", "modBar", 1)
 modCell("资源条", "modRes", 2)
 modCell("施法条", "modCast", 3)
-modCell("职业标", "targetClass", 4)
+modCell("小地图", "modMap", 4)
 y = y - ROW
 modCell("聊天栏", "chatBar", 1)
 modCell("标记栏", "markOn", 2)
-modCell("配置按钮", "cfgBtn", 3)
-modCell("重载", "rlButton", 4)
-y = y - ROW
-modCell("辅助", "auxOn", 1)
+modCell("重载", "rlButton", 3)
+modCell("辅助", "auxOn", 4)
 local bAuxHide
-modCell("快捷键", "funcBtn", 2)
-modCell("整理", "sortBtn", 3)
-modCell("职业栏", "classBar", 4)
+y = y - ROW
+modCell("整理", "sortBtn", 1)
+modCell("职业栏", "classBar", 2)
+modCell("职业标", "targetClass", 3)
 widgets[#widgets + 1] = U.modPaint
 y = y - ROW
 
@@ -8522,9 +8093,9 @@ U.NUDGE = {
   { "重载", "AIbarRL", "rlAnchor" },
   { "自己条", "AIbarCastSelf", "castSelfAnchor" },
   { "目标条", "AIbarCastTarget", "castTargetAnchor" },
-  { "配置", "AiBarCfgBtn", "cfgAnchor" },
   { "职业栏", "AIbarClass", "classAnchor" },
   { "整理", "AIbarBagSortBtn", "bagSortAnchor" },
+  { "小地图", "Minimap", "mapAnchor" },
 }
 
 
@@ -8548,7 +8119,9 @@ function U.DoNudge(dx, dy)
   end
   if not L or not B then return end
   L, B = L + dx, B + dy
-  DB[t[3]] = { "BOTTOMLEFT", "BOTTOMLEFT", L, B }
+  local na = { "BOTTOMLEFT", "BOTTOMLEFT", L, B }
+  if t[3] == "mapAnchor" then na.v = 2 end
+  DB[t[3]] = na
   fr:ClearAllPoints()
   fr:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", L, B)
   U.Geo = true
@@ -8561,13 +8134,15 @@ local MICRO = { { "tc", "职业标" }, { "chat", "聊天按钮" }, { "mark", "�
 local TOTAL = COMP + #MICRO
 local JUMP, TARGET = 6, 7   -- 「跳跃」「目标」也能在这里调大小
 -- 「职业栏」的编辑序号（按名字取，避免以后插一项就错位）
-local CLASSSEL
+local CLASSSEL, SORTSEL
 do
   local ci
   for ci = 1, #U.NUDGE do
     if U.NUDGE[ci][1] == "职业栏" then CLASSSEL = ci end
+    if U.NUDGE[ci][1] == "整理" then SORTSEL = ci end
   end
 end
+U.SORT_TUNE = SORTSEL   -- ApplyBagSortBtn 在别处也要用
 
 local function sel()
   local i = DB.tuneSel or 1
@@ -8833,7 +8408,7 @@ local function refresh()
   if U.tuneMode then ensureCatch() end
   if ctr then ctr:SetText("|cffffe08a" .. L(nameOf(i)) .. "|r") end
   local micro = isMicro(i)
-  local isSort = (i == #U.NUDGE)
+  local isSort = (i == SORTSEL)
   local k
   local onPage = U.tuneMode and p:IsShown() and curTab == 4
   for k = 1, #sizeBtns do
@@ -8843,7 +8418,7 @@ local function refresh()
     if show then sizeBtns[k]:Show() else sizeBtns[k]:Hide() end
   end
   local active = U.tuneMode and p:IsShown() and curTab == 4
-  if U.tuneMode and i == #U.NUDGE and U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
+  if U.tuneMode and i == SORTSEL and U.ApplyBagSortBtn then pcall(U.ApplyBagSortBtn) end
   if bAuxHide then
     if U.tuneMode and (i == JUMP or i == TARGET) then
       local sk = (i == TARGET) and "targetOn" or "jumpOn"
@@ -9318,7 +8893,6 @@ function U.FirstInstallLayout()
   DB.lootAnchor = nil
   DB.cfgAnchor = nil
   DB.classAnchor = nil
-  DB.mmPos = nil
   DB.bagSortCfgPos = nil
   DB.chatAnchor = nil
   DB.tcX, DB.tcY = 0, 0
@@ -9408,6 +8982,13 @@ end, true)
 bFirst:ClearAllPoints()
 bFirst:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 12)
 p:SetScript("OnUpdate", function()
+  -- 即使 OnShow 没触发，面板显示的第一帧也强制回模块页、收起功能键子项
+  if p:IsShown() and not U.panelWasShown then
+    U.panelWasShown = true
+    switchTab(4)
+  elseif not p:IsShown() then
+    U.panelWasShown = false
+  end
   if U.firstArm and (U.now or 0) > (U.firstUntil or 0) then
     U.firstArm = nil
     bFirst.lbl:SetText(U.L("首次安装"))
@@ -9422,10 +9003,13 @@ bClose:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -14, 12)
 switchTab(1)
 p:SetScript("OnShow", function()
   syn()
-  switchTab(curTab or 1)
+  -- 配置页打开默认进「模块」
+  switchTab(4)
 end)
 p:SetScript("OnHide", function()
+  U.panelWasShown = false
   if U.Save then U.Save(true) end
+  if U.ResetFuncSub then pcall(U.ResetFuncSub) end
   -- 关面板就退出微调模式，否则下次打开时模块键只会“选中”不能开关
   U.tuneMode = false
   -- 关面板就退出解锁移动，避免拖动把手留在屏幕上
@@ -9452,356 +9036,3 @@ end
 
 p:Hide()
 end
-
--- ---------- 修饰键功能按钮（原 MobileMod，已并入主插件） ----------
-DB.mmMode = DB.mmMode or "shift"
-
-local MM = { forceRight = false }
-MobileMod = MobileMod or MM
-local MODES = { shift = "Shift", ctrl = "Ctrl", alt = "Alt", right = "右键" }
-local ORDER = { "shift", "ctrl", "alt", "right" }
-local ITEMS = {
-  { key = "shift", label = "Shift" },
-  { key = "ctrl", label = "Ctrl" },
-  { key = "alt", label = "Alt" },
-  { key = "right", label = "右键" },
-  { key = "off", label = "全部关闭" },
-}
-
-local orig = {
-  shift = _G.IsShiftKeyDown,
-  ctrl = _G.IsControlKeyDown,
-  alt = _G.IsAltKeyDown,
-}
-local forced = { shift = false, ctrl = false, alt = false }
-
-local function wrap(key, gname)
-  local fn = orig[key]
-  _G[gname] = function()
-    if forced[key] then return true end
-    return fn and fn() or false
-  end
-end
-wrap("shift", "IsShiftKeyDown")
-wrap("ctrl", "IsControlKeyDown")
-wrap("alt", "IsAltKeyDown")
-
-local function modeOn()
-  if DB.mmMode == "right" then return MM.forceRight end
-  return forced[DB.mmMode] == true
-end
-
-local function setMode(key, turnOn)
-  if key == "off" then
-    forced.shift, forced.ctrl, forced.alt = false, false, false
-    MM.forceRight = false
-    return
-  end
-  forced.shift, forced.ctrl, forced.alt = false, false, false
-  MM.forceRight = false
-  DB.mmMode = key
-  if turnOn ~= false then
-    if key == "right" then
-    MM.forceRight = true
-    U.MMArmed(60)
-    U.MMSweep()
-  else
-    forced[key] = true
-  end
-  end
-end
-
-local f, menu
-
--- 右键模式：60 秒后自动关，避免忘了关影响后续操作
-function U.MMArmed(sec)
-  MM.rightUntil = (GetTime and GetTime() or 0) + (sec or 60)
-end
-
-local wrappedSet = setmetatable({}, { __mode = "k" })
-local function wrapClick(fn)
-  if type(fn) ~= "function" then return fn end
-  if wrappedSet[fn] then return fn end
-  local w = function(self, button)
-    local b = button
-    if type(b) ~= "string" then b = arg1 end
-    if MM.forceRight and (b == "LeftButton" or b == nil) then
-      local keep = arg1
-      arg1 = "RightButton"
-      local a, c = pcall(fn, self or this, "RightButton")
-      arg1 = keep
-      if a then return c end
-      return nil
-    end
-    return fn(self, button)
-  end
-  wrappedSet[w] = true
-  wrappedSet[fn] = true
-  return w
-end
-
-function U.MMWrapButton(btn)
-  local ok0, res = pcall(function()
-    local bt = type(btn)
-    if not btn or (bt ~= "table" and bt ~= "userdata") then return false end
-    if btn.__mmHooked then return true end
-    -- 原生姿态/形态栏不接管：左键留给客户端，避免「右键模式」把变身点坏
-    local nm = btn.GetName and btn:GetName()
-    if type(nm) == "string" and string.find(nm, "ShapeshiftButton", 1, true) then
-      btn.__mmHooked = true
-      return false
-    end
-    local gs = btn.GetScript
-    local ss = btn.SetScript
-    if type(gs) ~= "function" or type(ss) ~= "function" then return false end
-    local ok, cur = pcall(gs, btn, "OnClick")
-    if not ok or type(cur) ~= "function" then return false end
-    if wrappedSet[cur] then btn.__mmHooked = true return true end
-    local ok2 = pcall(ss, btn, "OnClick", wrapClick(cur))
-    if ok2 then pcall(function() btn.__mmHooked = true end) end
-    return ok2
-  end)
-  return ok0 and res or false
-end
-
-local hookFrameSetScript
-
-local function sweep(frame, depth)
-  if not frame or (depth or 0) > 6 then return 0 end
-  local n = 0
-  pcall(hookFrameSetScript, frame)
-  if U.MMWrapButton(frame) then n = n + 1 end
-  local ok, kids = pcall(function() return { frame:GetChildren() } end)
-  if ok and type(kids) == "table" then
-    local i
-    for i = 1, #kids do n = n + sweep(kids[i], (depth or 0) + 1) end
-  end
-  return n
-end
-
-function U.MMSweep()
-  local total = 0
-  pcall(function() total = total + sweep(UIParent, 0) end)
-  for k, v in pairs(_G) do
-    local t = type(v)
-    if (t == "table" or t == "userdata") and v ~= _G then
-      if U.MMWrapButton(v) then total = total + 1 end
-    end
-  end
-  return total
-end
-
-hookFrameSetScript = function(fr)
-  if not fr or type(fr) ~= "table" or fr.__mmScriptHooked then return end
-  -- 原生姿态/形态栏同样不挂：改它的 SetScript 也算动了原生框体
-  local nm0 = fr.GetName and fr:GetName()
-  if type(nm0) == "string" and string.find(nm0, "ShapeshiftButton", 1, true) then return end
-  -- 只处理按钮：普通 Frame 没有 OnClick，别给每个框都挂一层
-  if type(fr.RegisterForClicks) ~= "function" then return end
-  if type(fr.SetScript) ~= "function" then return end
-  fr.__mmScriptHooked = true
-  local origSet = fr.SetScript
-  fr.SetScript = function(self, script, fn)
-    if script == "OnClick" and type(fn) == "function" then
-      fn = wrapClick(fn)
-    end
-    return origSet(self, script, fn)
-  end
-end
-
-do
-  local origCF = _G.CreateFrame
-  if type(origCF) == "function" and not _G.__mmCreateHook then
-    _G.__mmCreateHook = true
-    _G.CreateFrame = function(...)
-      local fr = origCF(...)
-      pcall(hookFrameSetScript, fr)
-      pcall(U.MMWrapButton, fr)
-      return fr
-    end
-  end
-end
-
-local function savePos()
-  if not f then return end
-  local pt, relf, rp, x, y = f:GetPoint(1)
-  if pt and rp then DB.mmPos = { pt, rp, x or 0, y or 0 } end
-end
-
-local function paint()
-  if not f then return end
-  local on = modeOn()
-  f.label:SetText((MODES[DB.mmMode] or "Shift") .. (on and U.L(" 开") or U.L(" 关")))
-  if on then
-    f:SetBackdropColor(0.45, 0.36, 0.12, 0.95)
-    f:SetBackdropBorderColor(1, 0.86, 0.35, 1)
-    f.label:SetTextColor(1, 0.92, 0.6)
-  else
-    f:SetBackdropColor(0.14, 0.13, 0.12, 0.9)
-    f:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
-    f.label:SetTextColor(0.85, 0.82, 0.75)
-  end
-  if menu then
-    local i
-    for i = 1, #ITEMS do
-      local e = menu.items[i]
-      local cur = (DB.mmMode == ITEMS[i].key) or (ITEMS[i].key == "off" and not modeOn())
-      if e then
-        if cur then
-          e:SetBackdropColor(0.42, 0.34, 0.12, 0.98)
-          e:SetBackdropBorderColor(1, 0.86, 0.35, 1)
-        else
-          e:SetBackdropColor(0.14, 0.13, 0.12, 0.95)
-          e:SetBackdropBorderColor(0.4, 0.37, 0.33, 1)
-        end
-      end
-    end
-  end
-end
-
-local function ensureMenu()
-  if menu or not f then return menu end
-  menu = CreateFrame("Frame", "AIbarHotkeyMenu", UIParent)
-  U.hotkeyMenu = menu
-  menu:SetWidth(84)
-  menu:SetHeight(#ITEMS * 32 + 8)
-  menu:SetBackdrop({
-    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile = true, tileSize = 8, edgeSize = 8,
-    insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-  menu:SetBackdropColor(0.05, 0.05, 0.04, 0.97)
-  menu:SetBackdropBorderColor(0.5, 0.44, 0.3, 1)
-  menu:SetFrameStrata("DIALOG")
-  menu:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 4)
-  menu:EnableMouse(true)
-  menu.items = {}
-  local i
-  for i = 1, #ITEMS do
-    local e = CreateFrame("Button", nil, menu)
-    e:SetWidth(76); e:SetHeight(28)
-    e:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -4 - (i - 1) * 32)
-    e:SetBackdrop({
-      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 8, edgeSize = 6,
-      insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    local t = e:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    t:SetPoint("CENTER", e, "CENTER")
-    t:SetText(ITEMS[i].label)
-    e.label = t
-    e.key = ITEMS[i].key
-    e:SetScript("OnClick", function()
-      setMode(e.key, true)
-      paint()
-      if menu then menu:Hide() end
-      if U.SaveSoon then pcall(U.SaveSoon) end
-    end)
-    menu.items[i] = e
-  end
-  menu:Hide()
-  return menu
-end
-
-local function ensure()
-  if f then return f end
-  f = CreateFrame("Button", "AIbarHotkeyBtn", UIParent)
-  -- 压在配置面板(PAILOG/DIALOG)下面，避免按钮文字和面板按钮叠在一起
-  if f.SetFrameStrata then pcall(f.SetFrameStrata, f, "MEDIUM") end
-  if f.SetFrameLevel then pcall(f.SetFrameLevel, f, 60) end
-  f:SetWidth(84); f:SetHeight(52)
-  f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -20, 200)
-  f:SetBackdrop({
-    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile = true, tileSize = 8, edgeSize = 8,
-    insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-  f.label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  f.label:SetPoint("CENTER", f, "CENTER")
-  f:EnableMouse(true)
-  f:SetMovable(true)
-  f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", function() pcall(f.StartMoving, f) end)
-  f:SetScript("OnDragStop", function()
-    pcall(f.StopMovingOrSizing, f)
-    savePos()
-  end)
-  f:SetScript("OnClick", function()
-    local m = ensureMenu()
-    if m:IsShown() then m:Hide() return end
-    paint()
-    m:ClearAllPoints()
-    m:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 4)
-    m:Show()
-  end)
-  f:SetScript("OnUpdate", function()
-    if MM.forceRight and MM.rightUntil and GetTime() > MM.rightUntil then
-      MM.forceRight = false
-      MM.rightUntil = nil
-      paint()
-    end
-  end)
-  f:SetScript("OnEnter", function()
-    GameTooltip:SetOwner(f, "ANCHOR_RIGHT")
-    GameTooltip:SetText(L("快捷键"))
-    GameTooltip:AddLine(L("左键：打开菜单选 Shift / Ctrl / Alt / 右键"), 1, 0.9, 0.6)
-    GameTooltip:AddLine("拖动：移动按钮", 0.8, 0.8, 0.8)
-    GameTooltip:Show()
-  end)
-  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  if DB.mmPos then
-    local p = DB.mmPos
-    f:ClearAllPoints()
-    f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
-  end
-  paint()
-  return f
-end
-
-function U.MMFuncShow(on)
-  ensure()
-  if on == false then f:Hide() else f:Show() end
-end
-
-SLASH_MOBILEMOD1 = "/mm"
-SlashCmdList["MOBILEMOD"] = function(msg)
-  msg = string.lower(msg or "")
-  if msg == "off" then DB.mmMode = "off" setMode("off")
-  elseif msg == "on" then setMode(DB.mmMode, true)
-  elseif MODES[msg] then setMode(msg, true)
-  elseif msg == "show" then DB.funcBtn = true; U.MMFuncShow(true)
-  elseif msg == "hide" then DB.funcBtn = false; U.MMFuncShow(false)
-  else
-    ensure()
-    if DB.mmMode == "right" then
-      MM.forceRight = not MM.forceRight
-      if MM.forceRight then U.MMArmed(60) U.MMSweep() end
-    elseif DB.mmMode ~= "off" then
-      forced[DB.mmMode] = not forced[DB.mmMode]
-    end
-  end
-  ensure()
-  paint()
-  local cf = DEFAULT_CHAT_FRAME
-  if cf and cf.AddMessage then
-    pcall(cf.AddMessage, cf, "|cff7CECFFAIbar|r 快捷键：" .. (MODES[DB.mmMode] or "关闭") ..
-      (modeOn() and " 开" or " 关"))
-  end
-end
-
-ensure()
-ensureMenu()
-pcall(U.MMSweep)
-U.regI18n(function()
-  if menu and menu.items then
-    local i2
-    for i2 = 1, #menu.items do
-      local e = menu.items[i2]
-      if e and e.labelKey and e.label then e.label:SetText(U.L(e.labelKey)) end
-    end
-  end
-  paint()
-end)
-if DB.funcBtn == false then f:Hide() end
-
-U_MobileModShow = U.MMFuncShow
