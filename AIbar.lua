@@ -6954,12 +6954,7 @@ local function itemClassOf(link)
 end
 
 -- 类别不可靠（这个客户端很多物品的 GetItemInfo 还没缓存，返回 nil），
--- 再看提示框：有「使用」或装备部位才算能用；配方（教你…）、任务物品、背包、材料都没有。
-local EQUIP_WORDS = { "主手", "副手", "单手", "双手", "头部", "颈部", "肩部", "背部",
-  "胸部", "手腕", "手套", "腰部", "腿部", "脚", "手指", "饰品", "盾牌", "副手物品",
-  "Main Hand", "Off Hand", "One-Hand", "Two-Hand", "Head", "Neck", "Shoulder", "Back",
-  "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Finger", "Trinket", "Shield" }
-
+-- 再看提示框：有「使用」才算能用（装备默认不列，点「全部」才显示）。
 local function itemUsableFromBag(bag, slot)
   if type(GameTooltip) ~= "table" or type(GameTooltip.SetBagItem) ~= "function" then return true end
   pcall(GameTooltip.SetOwner, GameTooltip, UIParent, "ANCHOR_NONE")
@@ -6983,10 +6978,7 @@ local function itemUsableFromBag(bag, slot)
   if string.find(txt, "教你", 1, true) then return false end      -- 配方/图纸
   if string.find(txt, "使用", 1, true) then return true end
   if string.find(txt, "Use:", 1, true) then return true end
-  local k
-  for k = 1, #EQUIP_WORDS do
-    if string.find(txt, EQUIP_WORDS[k], 1, true) then return true end
-  end
+  -- 纯装备（只有部位、没有「使用」）默认不列，点「全部」才出现
   return false
 end
 

@@ -1060,6 +1060,7 @@ local function SetBag(open)
     end
     DB.bagOpen = true
     bagPanel:Show()
+    bagPanel.__shownAt = (GetTime and GetTime() or 0)
     local i
     for i = 1, #collected do
       local e = collected[i]
@@ -1151,7 +1152,12 @@ local function ApplyCollapsed()
   else
     root:Show()
     if Minimap and Minimap.Show then Minimap:Show() end
-    if DB.bagOpen and #collected > 0 then bagPanel:Show() else bagPanel:Hide() end
+    if DB.bagOpen and #collected > 0 then
+      bagPanel.__shownAt = (GetTime and GetTime() or 0)
+      bagPanel:Show()
+    else
+      bagPanel:Hide()
+    end
     btnToggle.lbl:SetText(L("收"))
   end
 end
@@ -1182,6 +1188,60 @@ local function SyncMapVisibility()
     if mapDrag then mapDrag:Hide() end
     -- 收起状态保留「展」按钮；客户端自己隐藏地图时连按钮一起藏
     if btnToggle and not DB.collapsed then btnToggle:Hide() end
+  end
+end
+
+-- 大窗口（宏/角色/法术书等）打开时，侧边的 收/设/语/图 让开，别浮在窗口上面
+local SIDE_WIN = { "MacroFrame", "CharacterFrame", "SpellBookFrame", "QuestLogFrame",
+  "MerchantFrame", "BankFrame", "MailFrame", "TradeFrame", "GossipFrame",
+  "TaxiFrame", "ItemTextFrame", "FriendsFrame", "TalentFrame", "PVPFrame",
+  "PetStableFrame", "WorldMapFrame", "GuildFrame" }
+local function RectOf(f)
+  if not f or not f.GetLeft then return nil end
+  local ok, l, r, t, b = pcall(function()
+    return f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+  end)
+  if not ok or type(l) ~= "number" or type(r) ~= "number"
+    or type(t) ~= "number" or type(b) ~= "number" then
+    return nil
+  end
+  return l, r, t, b
+end
+-- 只有真正盖住小地图的窗口才让小地图让位（商人/银行这种不挡地图就别乱藏）
+local function SysWinOpen()
+  local base = root or Minimap
+  local bl, br, bt, bb = RectOf(base)
+  local i
+  for i = 1, #SIDE_WIN do
+    local f = _G[SIDE_WIN[i]]
+    if f and f.IsShown then
+      local ok, v = pcall(f.IsShown, f)
+      if ok and v then
+        local l, r, t, b = RectOf(f)
+        if not l or not bl then return true end
+        if not (r < bl or l > br or b > bt or t < bb) then return true end
+      end
+    end
+  end
+  return false
+end
+local sideBlocked
+local function ApplySideBlocked()
+  local list = { btnToggle, btnCfg, btnBag, btnVoice, btnSignal }
+  local i
+  if sideBlocked then
+    for i = 1, #list do if list[i] then list[i]:Hide() end end
+    if bagPanel then
+      DB.bagOpen = false
+      bagPanel:Hide()
+    end
+    -- 小地图本体和方形边框也一起让位，否则边框/时间会浮在窗口上
+    if root then root:Hide() end
+    if Minimap and Minimap.Hide then pcall(Minimap.Hide, Minimap) end
+  else
+    if Minimap and Minimap.Show then pcall(Minimap.Show, Minimap) end
+    for i = 1, #list do if list[i] then list[i]:Show() end end
+    SyncMapVisibility()
   end
 end
 
@@ -1271,6 +1331,8 @@ local function EnsureKeepRow(i)
   return row
 end
 
+-- 前置声明：BuildKeep 里的按钮回调会用到，声明晚了会变成 nil 全局（报错 attempt to call global）
+local RefreshKeepRows
 local function BuildKeep()
   if keepPanel then return end
   keepPanel = CreateFrame("Frame", "AiBarMinimapKeep", UIParent)
@@ -1337,7 +1399,7 @@ local function BuildKeep()
   keepPanel:Hide()
 end
 
-local function RefreshKeepRows()
+function RefreshKeepRows()
   if not keepPanel then return end
   local list = {}
   local i, e
@@ -2133,7 +2195,22 @@ local function Build()
   })
   bagPanel:SetBackdropColor(UI_PANEL_BG[1], UI_PANEL_BG[2], UI_PANEL_BG[3], UI_PANEL_BG[4])
   bagPanel:SetBackdropBorderColor(UI_BORDER[1], UI_BORDER[2], UI_BORDER[3], UI_BORDER[4])
-  bagPanel:SetPoint("BOTTOMRIGHT", root, "BOTTOMLEFT", -34, 0)
+  -- 左移让开左侧「收/设/语」竖排按钮（按钮宽 38，右缘在 -4，原来 -34 会压住 8px）
+  bagPanel:SetPoint("BOTTOMRIGHT", root, "BOTTOMLEFT", -52, 0)
+  -- 展开 5 秒后自动收起，避免一直占着屏幕；每次重新打开重新计时
+  bagPanel:SetScript("OnShow", function()
+    bagPanel.__shownAt = (GetTime and GetTime() or 0)
+  end)
+  bagPanel:SetScript("OnUpdate", function()
+    if not bagPanel:IsShown() then bagPanel.__shownAt = nil return end
+    local t0 = bagPanel.__shownAt
+    if not t0 then bagPanel.__shownAt = (GetTime and GetTime() or 0) return end
+    if ((GetTime and GetTime() or 0) - t0) >= 5 then
+      bagPanel.__shownAt = nil
+      DB.bagOpen = false
+      bagPanel:Hide()
+    end
+  end)
   bagPanel:Hide()
 
   ApplySize()
@@ -2308,6 +2385,7 @@ end)
 
 local reT, clockT, warm = 0, 0, 0
 local sigT = 0
+local sideT = 0
 ev:SetScript("OnUpdate", function(self, dt)
   if not initDone then return end
   -- 这个客户端的测试桩/部分环境不给 dt，用 arg1 兜底
@@ -2329,6 +2407,16 @@ ev:SetScript("OnUpdate", function(self, dt)
   if sigT >= 1 then
     sigT = 0
     if UpdateSignalColor then UpdateSignalColor() end
+  end
+  -- 每 0.25 秒看一次大窗口：打开就藏侧边按钮，关了就恢复
+  sideT = sideT + dt
+  if sideT >= 0.25 then
+    sideT = 0
+    local blocked = SysWinOpen()
+    if blocked ~= sideBlocked then
+      sideBlocked = blocked
+      ApplySideBlocked()
+    end
   end
   -- 加载后 6 秒内快速盯住尺寸：客户端一改回原生大小就立刻拉回来
   if sizeFixT > 0 then
